@@ -1,0 +1,9 @@
+{
+  "name": "gasgap",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turn anaesthetic gas purchases into tonnes of CO2e, find the nitrous oxide that leaks before use, and rank the changes that cut the most.",
+  "scripts": { "test": "node --test test/*.test.mjs", "serve": "python3 tools/serve.py 8080" },
+  "license": "MIT"
+}

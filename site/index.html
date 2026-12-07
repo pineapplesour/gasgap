@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GasGap - find and cut anaesthetic gas emissions</title>
+<meta name="description" content="Turn a hospital's anaesthetic gas purchases into tonnes of CO2e, find the nitrous oxide that leaks before it reaches a patient, and rank the changes that cut the most. Runs in your browser.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#footprint" aria-label="GasGap home"><img src="icon.svg" alt="" width="28" height="28"><span>GasGap</span></a>
+    <nav class="tabs" aria-label="Steps">
+      <a href="#footprint" data-tab="footprint"><b>1</b> Footprint</a>
+      <a href="#gap" data-tab="gap"><b>2</b> N₂O gap</a>
+      <a href="#plan" data-tab="plan"><b>3</b> Plan</a>
+      <a href="#case" data-tab="case">One case</a>
+      <a href="#method" data-tab="method">Method</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- 1. FOOTPRINT -->
+<section id="footprint" class="screen" aria-labelledby="h-fp">
+  <div class="intro">
+    <p class="eyebrow">Step 1 of 3 · Footprint</p>
+    <h1 id="h-fp">What do your anaesthetic gases cost the climate in a year?</h1>
+    <p class="lead">Almost all anaesthetic gas a hospital buys ends up in the air. Enter one year of purchases and GasGap turns bottles and cylinders into tonnes of CO₂e.</p>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="seg" role="tablist" aria-label="How to enter purchases">
+        <button role="tab" id="mode-num" aria-selected="true" aria-controls="pane-num">Type numbers</button>
+        <button role="tab" id="mode-paste" aria-selected="false" aria-controls="pane-paste">Paste a purchase list</button>
+      </div>
+      <div id="pane-num" role="tabpanel" aria-labelledby="mode-num">
+        <div class="field"><label for="in-des">Desflurane bottles a year <span class="unit">240 mL</span></label><input id="in-des" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div class="field"><label for="in-sevo">Sevoflurane bottles a year <span class="unit">250 mL</span></label><input id="in-sevo" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div class="field"><label for="in-iso">Isoflurane bottles a year <span class="unit">250 mL</span></label><input id="in-iso" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div class="field"><label for="in-n2o">Nitrous oxide bought a year <span class="unit">litres of gas</span></label><input id="in-n2o" inputmode="decimal" autocomplete="off" placeholder="0"><p class="hint">Cylinders × litres per cylinder. Suppliers print the litres on the cylinder.</p></div>
+      </div>
+      <div id="pane-paste" role="tabpanel" aria-labelledby="mode-paste" hidden>
+        <label for="in-csv" class="lbl">One line per item: name, size, quantity</label>
+        <textarea id="in-csv" rows="7" spellcheck="false" placeholder="ULTANE sevoflurane 250 mL, 720&#10;Nitrous oxide cylinder 9000 L, 33"></textarea>
+        <button class="btn sub" id="btn-parse">Read the list</button>
+        <div id="parse-out" aria-live="polite"></div>
+      </div>
+      <div class="row-btns">
+        <button class="btn ghost" id="btn-sample">Try a sample hospital</button>
+        <button class="btn ghost" id="btn-clear">Clear</button>
+      </div>
+      <p class="hint">Your numbers stay in this browser. Nothing is sent anywhere.</p>
+    </div>
+    <div class="card result" aria-live="polite">
+      <div id="fp-empty" class="empty">
+        <p class="big-q">Enter purchases, or try the sample hospital.</p>
+        <p class="hint">The sample is made up. Its nitrous oxide purchase is the median of 18 London hospitals in the NoMoreGas study (304,200 L a year).</p>
+      </div>
+      <div id="fp-out" hidden>
+        <p class="kpi-lbl">Emitted each year</p>
+        <p class="kpi"><span id="fp-total">0</span> <small>t CO₂e</small></p>
+        <p class="kpi-sub" id="fp-car"></p>
+        <div id="fp-bars" class="bars"></div>
+        <p class="callout" id="fp-note"></p>
+        <a class="btn main" href="#gap">Next: check for nitrous oxide leaks</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. N2O GAP -->
+<section id="gap" class="screen" aria-labelledby="h-gap" hidden>
+  <div class="intro">
+    <p class="eyebrow">Step 2 of 3 · N₂O gap</p>
+    <h1 id="h-gap">How much nitrous oxide leaks before it reaches a patient?</h1>
+    <p class="lead">In piped systems most nitrous oxide can be lost in the manifold and pipes. The NoMoreGas study of 18 London hospitals found only an estimated 18% of what was bought was used clinically. Compare what you buy with what you use.</p>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="field"><label for="g-buy">Nitrous oxide bought a year <span class="unit">litres</span></label><input id="g-buy" inputmode="decimal" autocomplete="off" placeholder="0"><p class="hint" id="g-buy-hint">Filled in from step 1.</p></div>
+      <p class="lbl">Clinical use</p>
+      <div class="field3">
+        <div class="field"><label for="g-cases">Cases with N₂O a week</label><input id="g-cases" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div class="field"><label for="g-min">Minutes each</label><input id="g-min" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div class="field"><label for="g-flow">N₂O flow <span class="unit">L/min</span></label><input id="g-flow" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+      </div>
+      <p class="hint">Rough is fine. If your machines record N₂O flow, a five-day count (as NoMoreGas did) is better. Include labour ward and dental if they share the same pipeline.</p>
+    </div>
+    <div class="card result" aria-live="polite">
+      <div id="gap-empty" class="empty"><p class="big-q">Enter what you buy and roughly how much you use.</p></div>
+      <div id="gap-out" hidden>
+        <div class="tank" aria-hidden="true"><div class="tank-used" id="tank-used"></div><div class="tank-lost" id="tank-lost"></div></div>
+        <div class="tank-key"><span><i class="k used"></i>Used on patients <b id="gap-used">0</b></span><span><i class="k lost"></i>Never reached a patient <b id="gap-lost">0</b></span></div>
+        <p class="kpi-lbl">Lost before use</p>
+        <p class="kpi"><span id="gap-t">0</span> <small>t CO₂e a year</small></p>
+        <p class="kpi-sub" id="gap-car"></p>
+        <p class="callout" id="gap-note"></p>
+        <a class="btn main" href="#plan">Next: see what to change first</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. PLAN -->
+<section id="plan" class="screen" aria-labelledby="h-plan" hidden>
+  <div class="intro">
+    <p class="eyebrow">Step 3 of 3 · Plan</p>
+    <h1 id="h-plan">Which change cuts the most?</h1>
+    <p class="lead">Four changes that hospitals have already made, applied one after another to your numbers so savings are never counted twice. Move a slider to match what your department can do.</p>
+  </div>
+  <div class="grid plan-grid">
+    <div class="card result" aria-live="polite">
+      <div id="plan-empty" class="empty"><p class="big-q">Fill in step 1 first.</p><a class="btn sub" href="#footprint">Go to step 1</a></div>
+      <div id="plan-out" hidden>
+        <p class="kpi-lbl">You could cut</p>
+        <p class="kpi green"><span id="plan-saved">0</span> <small>t CO₂e a year</small></p>
+        <p class="kpi-sub" id="plan-sub"></p>
+        <ol id="plan-steps" class="steps"></ol>
+        <div class="row-btns">
+          <button class="btn main" id="btn-print">Print a one-page report</button>
+          <button class="btn ghost" id="btn-copy">Copy as text</button>
+        </div>
+        <p class="hint" id="copy-msg" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="card">
+      <p class="lbl">What your department can do</p>
+      <div class="lever"><label for="l-manifold">Nitrous oxide leaks removed <output id="o-manifold"></output></label><input type="range" id="l-manifold" min="0" max="100" step="5"><p class="hint">Share of the step 2 gap removed by closing the manifold and using small cylinders where N₂O is given. 90% is an assumption; a re-measure after the change tells you the real number.</p></div>
+      <div class="lever"><label for="l-n2o">Clinical N₂O use replaced <output id="o-n2o"></output></label><input type="range" id="l-n2o" min="0" max="100" step="5"></div>
+      <div class="lever"><label for="l-des">Desflurane moved to sevoflurane <output id="o-des"></output></label><input type="range" id="l-des" min="0" max="100" step="5"><p class="hint">At the same depth (MAC), 1 kg of desflurane is replaced by about 0.31 kg of sevoflurane.</p></div>
+      <div class="lever"><label for="l-fgf">Maintenance fresh gas flow, L/min <output id="o-fgf"></output></label>
+        <div class="field2">
+          <div class="field"><label for="l-cur" class="sm">Now</label><input id="l-cur" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="l-tgt" class="sm">Target</label><input id="l-tgt" inputmode="decimal" autocomplete="off"></div>
+        </div>
+        <details><summary>Assumptions for lower flow</summary>
+          <div class="field2">
+            <div class="field"><label for="l-rise" class="sm">Vaporiser setting rises by, %</label><input id="l-rise" inputmode="decimal" autocomplete="off"></div>
+            <div class="field"><label for="l-maint" class="sm">Share used in maintenance, %</label><input id="l-maint" inputmode="decimal" autocomplete="off"></div>
+          </div>
+          <p class="hint">At lower flow the dial usually has to go up to keep the same depth. These two numbers are estimates, not measurements: change them to match your theatres.</p>
+        </details>
+      </div>
+      <div class="field"><label for="gwp">Warming measure</label>
+        <select id="gwp"></select>
+        <p class="hint">Published global warming potentials differ, most for sevoflurane. Switch sets to see how much the totals move.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ONE CASE -->
+<section id="case" class="screen" aria-labelledby="h-case" hidden>
+  <div class="intro">
+    <p class="eyebrow">One case</p>
+    <h1 id="h-case">The same anaesthetic, a very different footprint</h1>
+    <p class="lead">For teaching: drag the fresh gas flow and switch the agent to see what one hour of maintenance puts in the air. Clinical choices stay with the anaesthetist.</p>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="seg" role="radiogroup" aria-label="Agent" id="c-agent">
+        <button role="radio" data-agent="desflurane" aria-checked="true">Desflurane</button>
+        <button role="radio" data-agent="sevoflurane" aria-checked="false">Sevoflurane</button>
+        <button role="radio" data-agent="isoflurane" aria-checked="false">Isoflurane</button>
+      </div>
+      <div class="lever big"><label for="c-fgf">Fresh gas flow <output id="o-cfgf"></output></label><input type="range" id="c-fgf" min="0.3" max="6" step="0.1" value="2"></div>
+      <div class="lever"><label for="c-mac">Depth <output id="o-cmac"></output></label><input type="range" id="c-mac" min="0.5" max="1.5" step="0.1" value="1"><p class="hint" id="c-dial"></p></div>
+      <div class="field"><label for="c-min">Minutes</label><input id="c-min" inputmode="decimal" autocomplete="off" value="60"></div>
+    </div>
+    <div class="card result" aria-live="polite">
+      <p class="kpi-lbl" id="c-lbl">Emitted</p>
+      <p class="kpi"><span id="c-kg">0</span> <small>kg CO₂e</small></p>
+      <p class="kpi-sub" id="c-car"></p>
+      <div class="road" aria-hidden="true"><div class="road-fill" id="c-road"></div></div>
+      <p class="lbl">Same depth and time, other choices</p>
+      <ul class="cmp" id="c-cmp"></ul>
+      <p class="hint" id="c-liq"></p>
+    </div>
+  </div>
+</section>
+
+<!-- METHOD -->
+<section id="method" class="screen doc" aria-labelledby="h-m" hidden>
+  <div class="intro">
+    <p class="eyebrow">Method</p>
+    <h1 id="h-m">How GasGap counts</h1>
+  </div>
+  <div class="card prose">
+    <h2>Why purchases</h2>
+    <p>Inhaled anaesthetics are barely metabolised, so what a hospital buys is, within a few percent, what it emits. NHS England and the NoMoreGas study use purchase records for the same reason. Purchases also contain no patient data.</p>
+    <h2>Formulas</h2>
+    <ul>
+      <li>Liquid agent: kg = bottles × bottle mL × density ÷ 1000. CO₂e = kg × GWP.</li>
+      <li>Nitrous oxide: kg = litres ÷ 24.05 L/mol × 44.013 g/mol ÷ 1000 (gas at 20 °C, 1 atm). CO₂e = kg × 273.</li>
+      <li>One case: vapour litres = fresh gas flow × c ÷ (1 − c) × minutes, where c is the vaporiser setting. Grams = vapour litres ÷ 24.05 × molar mass. It agrees within about 15% with the classroom rule of thumb "mL of liquid per hour ≈ 3 × flow × %".</li>
+      <li>N₂O gap: bought − (cases a week × 52 × minutes × flow). The same comparison as NoMoreGas.</li>
+      <li>Desflurane to sevoflurane: equal fraction of MAC at age 40 (6.6% and 1.8%) at the same flow, so 1 kg of desflurane becomes 0.309 kg of sevoflurane.</li>
+      <li>Lower flow: saving = share in maintenance × (1 − target ÷ current × (1 + rise in vaporiser setting)).</li>
+      <li>Car equivalent: 400 g CO₂ per mile for a typical US passenger car (US EPA, 2023) = 249 g per km.</li>
+    </ul>
+    <h2>Numbers used</h2>
+    <table class="tbl">
+      <thead><tr><th>Agent</th><th>Molar mass</th><th>Density g/mL</th><th>Bottle</th><th>GWP100</th><th>GWP20</th><th>Lifetime</th></tr></thead>
+      <tbody>
+        <tr><td>Desflurane</td><td>168.04</td><td>1.465</td><td>240 mL</td><td>2590</td><td>7020</td><td>14.1 y</td></tr>
+        <tr><td>Sevoflurane</td><td>200.05</td><td>1.52</td><td>250 mL</td><td>195</td><td>702</td><td>1.9 y</td></tr>
+        <tr><td>Isoflurane</td><td>184.49</td><td>1.496</td><td>250 mL</td><td>539</td><td>1930</td><td>3.5 y</td></tr>
+        <tr><td>Nitrous oxide</td><td>44.013</td><td>gas</td><td>-</td><td>273</td><td>273</td><td>109 y</td></tr>
+      </tbody>
+    </table>
+    <h2>What it cannot do</h2>
+    <ul>
+      <li>It does not give clinical advice. Agent and flow are the anaesthetist's decision for each patient; the slider values are department-level goals.</li>
+      <li>Purchases are not use: stock changes, expired bottles and spills shift the year's number. Use a full year.</li>
+      <li>Clinical N₂O use is an estimate from a few typed numbers, so the gap is an estimate too. A five-day measurement gives a better one.</li>
+      <li>Vaporiser rise and maintenance share in the plan are assumptions, shown and editable. Published GWP values disagree, especially for sevoflurane (130 to 195 for 100 years); you can switch sets.</li>
+      <li>It counts only the gas itself, not manufacture, transport, waste anaesthetic gas capture or intravenous alternatives.</li>
+      <li>Entonox (50% N₂O and oxygen) lines are not read automatically; add their N₂O share by hand.</li>
+    </ul>
+    <h2>Sources</h2>
+    <ol class="src">
+      <li>IPCC AR6 WG1, Chapter 7 Supplementary Material, Table 7.SM.7 (lifetimes and GWPs).</li>
+      <li>Sulbaek Andersen MP et al. J Phys Chem A 2012;116:5806 (alternative GWP set).</li>
+      <li>US prescribing labels on DailyMed: Suprane (desflurane), Ultane (sevoflurane), isoflurane (molar mass, density, bottle size).</li>
+      <li>Nickalls RWD, Mapleson WW. Br J Anaesth 2003;91:170 (MAC at age 40).</li>
+      <li>Thomas MAF et al. NoMoreGas. Br J Anaesth 2024;133:1427 (N₂O gap: 18% of purchased N₂O used clinically, 18 hospitals).</li>
+      <li>Seibold EL et al. Br J Anaesth 2025;135:1635 (removing desflurane: −82.8% CO₂e per patient over 124,428 patients).</li>
+      <li>Verlis KM et al. Anaesth Intensive Care 2026, systematic review: all 16 observational studies reporting emissions found reductions of 22% to 90%.</li>
+      <li>Gaff SJ et al. Anaesth Intensive Care 2024;52:127 (cylinder weighing over 18 days: 83.5% of N₂O leaked from the manifold-pipeline before use).</li>
+      <li>Chakera A et al. The Nitrous Oxide Project. Anaesthesia 2024;79:270 (piped systems as the main source of N₂O loss and waste in the NHS).</li>
+      <li>US EPA, Greenhouse Gas Emissions from a Typical Passenger Vehicle, EPA-420-F-23-014 (2023).</li>
+    </ol>
+    <p class="hint">Built by Hyeongbin Park, Biomedical Engineering, Yonsei University, for Green Shift Hacks. Open source (MIT).</p>
+  </div>
+</section>
+</main>
+
+<!-- printable report -->
+<section id="report" class="report" aria-hidden="true"></section>
+</body>
+</html>
