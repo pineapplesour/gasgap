@@ -90,10 +90,13 @@
         <div class="field"><label for="g-min">Minutes each</label><input id="g-min" inputmode="decimal" autocomplete="off" placeholder="0"></div>
         <div class="field"><label for="g-flow">N₂O flow <span class="unit">L/min</span></label><input id="g-flow" inputmode="decimal" autocomplete="off" placeholder="0"></div>
       </div>
-      <p class="hint">Rough is fine. If your machines record N₂O flow, a five-day count (as NoMoreGas did) is better. Include labour ward and dental if they share the same pipeline.</p>
+      <p class="hint">Rough is fine. Include labour ward and dental if they share the same pipeline.</p>
+      <div class="field top-gap"><label for="g-used">Or, if you measured it: litres used a year <span class="unit">optional</span></label><input id="g-used" inputmode="decimal" autocomplete="off" placeholder="from machine records or cylinder weighing"><p class="hint">A five-day count from the anaesthetic machines (as NoMoreGas did) or a cylinder weighing (as Gaff et al. did), scaled to a year. Replaces the estimate above.</p></div>
+      <button class="btn ghost" id="btn-published">Try a published hospital (Gaff et al. 2024)</button>
+      <p class="hint">Real measured numbers from an Australian hospital, 18 days scaled to a year: 236,966 L bought, 39,177 L used.</p>
     </div>
     <div class="card result" aria-live="polite">
-      <div id="gap-empty" class="empty"><p class="big-q">Enter what you buy and roughly how much you use.</p></div>
+      <div id="gap-empty" class="empty"><p class="big-q">Enter what you buy and roughly how much you use.</p><p class="hint" id="gap-why"></p></div>
       <div id="gap-out" hidden>
         <div class="tank" aria-hidden="true"><div class="tank-used" id="tank-used"></div><div class="tank-lost" id="tank-lost"></div></div>
         <div class="tank-key"><span><i class="k used"></i>Used on patients <b id="gap-used">0</b></span><span><i class="k lost"></i>Not accounted for by clinical use <b id="gap-lost">0</b></span></div>

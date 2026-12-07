@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const KEY = "gasgap.v1";
 const DEF = {
   p: { des: "", sevo: "", iso: "", n2o: "" },
-  g: { buy: "", cases: "", min: "", flow: "", buyTouched: false },
+  g: { buy: "", cases: "", min: "", flow: "", used: "", buyTouched: false },
   l: { manifold: 90, n2o: 25, des: 90, cur: 2, tgt: 1, rise: 20, maint: 85 },
   gwp: "ar6_100",
   c: { agent: "desflurane", fgf: 2, mac: 1, min: 60 },
@@ -42,7 +42,7 @@ function km(k) {
   return `${nf(k, 0)} km of driving in a typical petrol car`;
 }
 
-const LIMIT_OF = { "in-des": "bottles", "in-sevo": "bottles", "in-iso": "bottles", "in-n2o": "n2oLitres", "g-buy": "n2oLitres", "g-cases": "casesPerWeek", "g-min": "minutesPerCase", "g-flow": "flowLmin", "l-cur": "fgf", "l-tgt": "fgf" };
+const LIMIT_OF = { "c-min": "minutesPerCase", "g-used": "n2oLitres", "in-des": "bottles", "in-sevo": "bottles", "in-iso": "bottles", "in-n2o": "n2oLitres", "g-buy": "n2oLitres", "g-cases": "casesPerWeek", "g-min": "minutesPerCase", "g-flow": "flowLmin", "l-cur": "fgf", "l-tgt": "fgf" };
 /** show a message under a field: an error (bad number) or a warning (implausibly large) */
 function fieldMsg(el) {
   const r = parse(el.value);
@@ -72,15 +72,18 @@ function model() {
   const has = p.desflurane + p.sevoflurane + p.isoflurane + p.n2oLitres > 0;
   const fp = E.purchaseFootprint(p, S.gwp);
   const buy = S.g.buyTouched ? parse(S.g.buy).v : p.n2oLitres;
-  const gin = { purchasedLitres: buy, casesPerWeek: parse(S.g.cases).v, minutesPerCase: parse(S.g.min).v, flowLmin: parse(S.g.flow).v };
-  const gapReady = buy > 0 && gin.casesPerWeek * gin.minutesPerCase * gin.flowLmin >= 0 && S.g.cases !== "" && S.g.min !== "" && S.g.flow !== "";
+  const measured = String(S.g.used || "").trim() !== "" && parse(S.g.used).ok;
+  const gin = { purchasedLitres: buy, casesPerWeek: parse(S.g.cases).v, minutesPerCase: parse(S.g.min).v, flowLmin: parse(S.g.flow).v, measuredLitres: measured ? parse(S.g.used).v : null };
+  const estOk = gin.casesPerWeek > 0 && gin.minutesPerCase > 0 && gin.flowLmin > 0;
+  const gapReady = buy > 0 && (measured || estOk);
+  const gapWhy = buy <= 0 ? "" : (S.g.cases !== "" && S.g.min !== "" && S.g.flow !== "" && !estOk) ? "Enter a clinical-use estimate above zero, or the litres you measured. A zero would count every litre bought as unaccounted for." : "";
   const gap = gapReady ? E.n2oGap(gin) : null;
   const L = {
     manifoldFix: S.l.manifold / 100, n2oClinicalCut: S.l.n2o / 100, desSwitch: S.l.des / 100,
     currentFgf: parse(S.l.cur).v, targetFgf: parse(S.l.tgt).v, dialRise: parse(S.l.rise).v / 100, maintenanceShare: Math.min(100, parse(S.l.maint).v) / 100,
   };
   const pl = has ? E.plan(fp, gap && !gap.flag ? gap : null, L, S.gwp) : null;
-  return { p, has, fp, gap, gin, buy, pl, L };
+  return { p, has, fp, gap, gin, buy, pl, L, gapWhy };
 }
 
 // ---------- render ----------
@@ -124,7 +127,8 @@ function fixInlineStyles(root) {
   });
 }
 
-function renderGap({ gap, buy, fp }) {
+function renderGap({ gap, buy, fp, gapWhy }) {
+  $("gap-why").textContent = gapWhy;
   const bh = $("g-buy-hint");
   if (!S.g.buyTouched) {
     $("g-buy").value = buy ? String(buy) : "";
@@ -142,7 +146,7 @@ function renderGap({ gap, buy, fp }) {
   $("gap-car").textContent = gap.lostT > 0 ? `About the same as ${km(gap.lostCarKm)}.` : "";
   let note;
   if (gap.flag === "clinical-exceeds-purchase") note = `<span class="err">Your estimate of clinical use (${nf(gap.clinical)} L) is more than you bought.</span> Check the numbers: a cylinder bought the year before, or a too-high flow or case count.`;
-  else if (gap.lossShare >= 0.5) note = `<b>${pct(gap.lossShare)}</b> of the nitrous oxide you buy is not accounted for by the clinical use you entered. NoMoreGas found 82% across 18 London hospitals, mostly leaks in the manifold and pipes. First check for unrecorded use (labour ward, dental, emergency) and stock, then leak-test the pipeline, or close the manifold and use small cylinders at the point of care.`;
+  else if (gap.lossShare >= 0.5) note = `<b>${pct(gap.lossShare)}</b> of the nitrous oxide you buy is not accounted for by the clinical use you ${gap.measured ? "measured (the estimate above is not used)" : "entered"}. NoMoreGas found 82% across 18 London hospitals, mostly leaks in the manifold and pipes. First check for unrecorded use (labour ward, dental, emergency) and stock, then leak-test the pipeline, or close the manifold and use small cylinders at the point of care.`;
   else if (gap.lossShare >= 0.15) note = `<b>${pct(gap.lossShare)}</b> is unaccounted for. Some of that may be stock or cylinders returned part-full; a five-day measurement would tell you.`;
   else note = `Your gap is small (${pct(gap.lossShare)}). Your use is close to what you buy.`;
   $("gap-note").innerHTML = note;
@@ -170,9 +174,14 @@ function renderPlan(m) {
       let d = s.detail;
       if (s.id === "manifold" && gap && !gap.flag && s.saved > 0.005) {
         const [lo, hi] = E.leakRange(m.fp, m.gin, m.L, S.gwp);
-        d += ` Depends on your clinical N₂O estimate: ${t1(hi)} t if real use is half what you typed, ${t1(lo)} t if it is 50% more. Check for unrecorded use first.`;
+        if (!gap.measured) d += ` Depends on your clinical N₂O estimate: ${t1(hi)} t if real use is half what you typed, ${t1(lo)} t if it is 50% more. Check for unrecorded use first.`;
       }
+      if (s.id === "manifold" && gap && gap.measured && s.saved > 0.005) d += " Based on the clinical use you measured.";
       if (s.id === "manifold" && !gap) d = "Fill in step 2 to count the leaks.";
+      if (s.id === "des" && s.saved > 0.005) {
+        const [lo] = E.desRange(m.fp, gap && !gap.flag ? gap : null, m.L, S.gwp);
+        d += ` If your desflurane already runs at half the flow sevoflurane would need: ${t1(lo)} t.`;
+      }
       if (s.id === "manifold" && gap && gap.flag) d = "Step 2 needs checking: clinical use is more than purchases.";
       return `<li class="${s.saved < 0.005 ? "zero" : ""}"><span class="n">${i + 1}</span><span class="t">${s.title}</span>
         <span class="v">−${t1(s.saved)} t<small>${pct(s.share)}</small></span><span class="d">${d}</span>
@@ -267,7 +276,7 @@ function setMode(mode) {
 
 function fillInputs() {
   $("in-des").value = S.p.des; $("in-sevo").value = S.p.sevo; $("in-iso").value = S.p.iso; $("in-n2o").value = S.p.n2o;
-  $("g-cases").value = S.g.cases; $("g-min").value = S.g.min; $("g-flow").value = S.g.flow;
+  $("g-cases").value = S.g.cases; $("g-min").value = S.g.min; $("g-flow").value = S.g.flow; $("g-used").value = S.g.used || "";
   if (S.g.buyTouched) $("g-buy").value = S.g.buy;
   for (const k of ["manifold", "n2o", "des"]) $("l-" + k).value = S.l[k];
   $("l-cur").value = S.l.cur; $("l-tgt").value = S.l.tgt; $("l-rise").value = S.l.rise; $("l-maint").value = S.l.maint;
@@ -285,6 +294,12 @@ function init() {
   bindNum("g-cases", () => S.g.cases, (v) => (S.g.cases = v));
   bindNum("g-min", () => S.g.min, (v) => (S.g.min = v));
   bindNum("g-flow", () => S.g.flow, (v) => (S.g.flow = v));
+  bindNum("g-used", () => S.g.used || "", (v) => (S.g.used = v));
+  $("btn-published").addEventListener("click", () => {
+    S.g = { ...S.g, buy: "236966", buyTouched: true, used: "39177" };
+    $("g-buy").value = "236966"; $("g-used").value = "39177";
+    document.querySelectorAll("#gap input[inputmode]").forEach(fieldMsg); save(); render();
+  });
   for (const k of ["cur", "tgt", "rise", "maint"]) bindNum("l-" + k, () => S.l[k], (v) => (S.l[k] = v));
   for (const k of ["manifold", "n2o", "des"]) $("l-" + k).addEventListener("input", (e) => { S.l[k] = +e.target.value; save(); render(); });
   $("gwp").addEventListener("change", (e) => { S.gwp = e.target.value; save(); render(); });
@@ -293,11 +308,11 @@ function init() {
   $("mode-paste").addEventListener("click", () => setMode("paste"));
   $("btn-parse").addEventListener("click", () => {
     const r = E.parsePurchases($("in-csv").value);
-    const rows = r.lines.map((l) => `<tr><td>${esc(l.line)}</td><td><span class="tag ok">${l.agent === "n2o" ? "N₂O" : E.AGENTS[l.agent].name}</span></td><td>${l.agent === "n2o" ? nf(l.litres) + " L" : nf(l.qty) + " × " + l.ml + " mL" + (l.sizeGuessed ? " (size assumed)" : "")}</td></tr>`)
+    const rows = r.lines.map((l) => `<tr><td>${esc(l.line)}</td><td><span class="tag ok">${l.agent === "n2o" ? "N₂O" : E.AGENTS[l.agent].name}</span></td><td>${l.agent === "n2o" ? nf(l.litres) + " L" : nf(l.qty) + " × " + l.ml + " mL" + (l.sizeGuessed ? " (size assumed)" : "") + (l.abbrev ? " (abbreviation: check)" : "")}</td></tr>`)
       .concat(r.skipped.map((s) => `<tr class="skip"><td>${esc(s.line)}</td><td><span class="tag">skipped</span></td><td>${esc(s.why)}</td></tr>`));
     $("parse-out").innerHTML = r.lines.length
       ? `<p class="hint">Read ${r.lines.length} line${r.lines.length > 1 ? "s" : ""}, skipped ${r.skipped.length}. Check every line, then see the result.</p><table class="parse-tbl">${rows.join("")}</table>`
-      : `<p class="hint err">No anaesthetic gas lines found. Each line needs a name (for example sevoflurane, Suprane, nitrous oxide) and a quantity.</p>${rows.length ? `<table class="parse-tbl">${rows.join("")}</table>` : ""}`;
+      : `<p class="hint err">No anaesthetic gas lines found, so the numbers above were not changed. Each line needs a name (for example sevoflurane, Suprane, nitrous oxide) and a quantity.</p>${rows.length ? `<table class="parse-tbl">${rows.join("")}</table>` : ""}`;
     if (!r.lines.length) return;
     S.p = { des: fmtIn(r.desflurane), sevo: fmtIn(r.sevoflurane), iso: fmtIn(r.isoflurane), n2o: fmtIn(r.n2oLitres) };
     S.csv = $("in-csv").value;
@@ -306,7 +321,7 @@ function init() {
   $("btn-sample").addEventListener("click", () => {
     const s = E.SAMPLE;
     S.p = { des: String(s.purchases.desflurane), sevo: String(s.purchases.sevoflurane), iso: String(s.purchases.isoflurane), n2o: String(s.purchases.n2oLitres) };
-    S.g = { buy: "", cases: String(s.gap.casesPerWeek), min: String(s.gap.minutesPerCase), flow: String(s.gap.flowLmin), buyTouched: false };
+    S.g = { buy: "", cases: String(s.gap.casesPerWeek), min: String(s.gap.minutesPerCase), flow: String(s.gap.flowLmin), used: "", buyTouched: false };
     $("in-csv").value = s.csv;
     fillInputs(); save(); render();
   });
@@ -327,7 +342,8 @@ function init() {
   }));
   $("c-fgf").value = S.c.fgf; $("c-mac").value = S.c.mac; $("c-min").value = S.c.min;
   document.querySelectorAll("#c-agent button").forEach((x) => x.setAttribute("aria-checked", x.dataset.agent === caseAgent));
-  for (const id of ["c-fgf", "c-mac", "c-min"]) $(id).addEventListener("input", renderCase);
+  for (const id of ["c-fgf", "c-mac"]) $(id).addEventListener("input", renderCase);
+  $("c-min").addEventListener("input", () => { fieldMsg($("c-min")); renderCase(); });
 
   if (S.csv) $("in-csv").value = S.csv;
   setMode(S.mode || "num");

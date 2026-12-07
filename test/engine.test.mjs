@@ -100,6 +100,17 @@ test("leak range brackets the point estimate", () => {
   assert.ok(lo < mid && mid < hi, `${lo} ${mid} ${hi}`);
 });
 
+test("measured clinical litres override the estimate (Gaff hospital annualised)", () => {
+  const g = E.n2oGap({ purchasedLitres: 11686 * 365 / 18, measuredLitres: 1932 * 365 / 18 });
+  near(g.lossShare, 0.835, 0.001, "share"); assert.equal(g.measured, true);
+});
+
+test("desflurane step range: lower bound when desflurane already ran at half the flow", () => {
+  const fp = E.purchaseFootprint(E.SAMPLE.purchases);
+  const [lo, hi] = E.desRange(fp, E.n2oGap(E.SAMPLE.gap));
+  assert.ok(lo < hi && lo > 0.9 * hi, `${lo} ${hi}`); // GWP gap dominates: still >90% of the saving
+});
+
 test("sample hospital numbers shown in the demo", () => {
   const fp = E.purchaseFootprint(E.SAMPLE.purchases);
   near(fp.total, 483.4, 0.1, "footprint");

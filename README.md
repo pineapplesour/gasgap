@@ -37,7 +37,7 @@ Without desflurane (restricted in the EU from 2026, phased out across NHS Englan
 
 ## From the tool to real tonnes
 
-Export last year's purchases → paste → if the N₂O gap is large, check unrecorded use and confirm with a five-day measurement or cylinder weighing → take the one-page report to the decision → paste next year's purchases to confirm. The leak saving is shown as a range (sample: 95-123 t if real clinical use is 50% higher or lower than typed). Across the 18 NoMoreGas hospitals, N₂O bought but not used was 5,311,852 L a year, about 2,650 t CO₂e (≈147 t per hospital). Not yet used by a real green team.
+Export last year's purchases → paste → if the N₂O gap is large, check unrecorded use and confirm with a five-day measurement or cylinder weighing → take the one-page report to the decision → paste next year's purchases to confirm. Measured clinical use (five-day count or cylinder weighing) can be typed in place of the estimate, and a button loads the published Gaff et al. 2024 hospital (236,966 L bought, 39,177 L used a year → 83%, 98.8 t). The leak saving is shown as a range (sample: 95-123 t if real clinical use is 50% higher or lower than typed). Across the 18 NoMoreGas hospitals, N₂O bought but not used was 5,311,852 L a year, about 2,650 t CO₂e (≈147 t per hospital). Not yet used by a real green team.
 
 ## Checks against published measurements (automated tests)
 
@@ -68,7 +68,7 @@ Global warming potentials can be switched between IPCC AR6 100-year (default), A
 
 ```
 python3 tools/serve.py 8080      # serves site/ with the same headers as production
-npm test                         # node --test: 26 unit tests (physics, sources, parser, plan)
+npm test                         # node --test: 29 unit tests (physics, sources, parser, plan)
 python e2e/smoke.py http://127.0.0.1:8080 shots   # Playwright, desktop + phone
 ```
 

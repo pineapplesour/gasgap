@@ -151,3 +151,5 @@ summary{cursor:pointer;color:var(--g700);font-weight:600;font-size:14px;margin-b
   .report p{margin:4pt 0}
   .report .small{font-size:9pt;color:#444}
 }
+.top-gap{margin-top:22px}
+#btn-published{width:100%}

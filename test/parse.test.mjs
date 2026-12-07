@@ -37,7 +37,7 @@ test("a price column never becomes the quantity", () => {
 
 test("Qty column found in any position, quoted thousands, semicolon CSV with decimal comma", () => {
   assert.equal(parsePurchases('Qty,Item\n"1,200",Suprane 240 mL').desflurane, 1200);
-  assert.equal(parsePurchases("Artikel;Menge\nSevofluran 250 ml;12,5").sevoflurane, 0); // German name not recognised: skipped, not guessed
+  assert.equal(parsePurchases("Artikel;Menge\nSevofluran 250 ml;12,5").sevoflurane, 12.5); // German spelling and header
   assert.equal(parsePurchases("Item;Quantity\nSevoflurane 250 ml;12,5").sevoflurane, 12.5);
 });
 
@@ -51,6 +51,12 @@ test("unquoted thousands in a comma CSV, 'mL x 6' packs, litre-sized liquid", ()
   assert.equal(parsePurchases("sevoflurane 250 mL 1,000").sevoflurane, 1000);
   assert.equal(parsePurchases("Isoflurane 100 mL x 6, 2").isoflurane, 4.8); // 12 × 100 mL = 4.8 × 250 mL
   assert.equal(parsePurchases("sevo 0.5 L bottle\t10").sevoflurane, 20);
+});
+
+test("abbreviations are read but flagged for checking", () => {
+  const r = parsePurchases("Des 240 mL\t10\nN2O 3.5 kg cylinder\t4");
+  assert.equal(r.desflurane, 10); assert.equal(r.lines[0].abbrev, true);
+  assert.ok(Math.abs(r.n2oLitres - 7651) < 2, String(r.n2oLitres));
 });
 
 test("ISO standard numbers are not isoflurane", () => {

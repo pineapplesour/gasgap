@@ -81,16 +81,17 @@ export function purchaseFootprint(p, gwpSet = "ar6_100") {
  * The N2O gap (method of the NoMoreGas study, Thomas et al. 2024): purchased minus clinically used.
  * Clinical use is estimated from cases × minutes × N2O flow.
  */
-export function n2oGap({ purchasedLitres, casesPerWeek, minutesPerCase, flowLmin, weeks = 52 }) {
+export function n2oGap({ purchasedLitres, casesPerWeek, minutesPerCase, flowLmin, weeks = 52, measuredLitres = null }) {
   const purchased = num(purchasedLitres);
-  const clinical = num(casesPerWeek) * num(weeks) * num(minutesPerCase) * num(flowLmin);
+  const measured = measuredLitres !== null && measuredLitres !== undefined && measuredLitres !== "";
+  const clinical = measured ? num(measuredLitres) : num(casesPerWeek) * num(weeks) * num(minutesPerCase) * num(flowLmin);
   const lost = Math.max(0, purchased - clinical);
   const lossShare = purchased > 0 ? lost / purchased : 0;
   const lostT = (n2oKgFromLitres(lost) * GWP_SETS.ar6_100.n2o) / 1000;
   let flag = null;
   if (purchased <= 0) flag = "no-purchase";
   else if (clinical > purchased) flag = "clinical-exceeds-purchase";
-  return { purchased, clinical, lost, lossShare, lostT, lostCarKm: carKm(lostT * 1000), flag };
+  return { purchased, clinical, lost, lossShare, lostT, lostCarKm: carKm(lostT * 1000), flag, measured };
 }
 
 export const DEFAULT_LEVERS = {
@@ -99,6 +100,7 @@ export const DEFAULT_LEVERS = {
   desSwitch: 0.9, // share of desflurane use moved to sevoflurane at equal MAC
   currentFgf: 2.0, // average maintenance fresh gas flow now, L/min
   targetFgf: 1.0, // target, L/min
+  desFlowRatio: 1, // desflurane's maintenance flow relative to the flow sevoflurane would need (1 = same)
   dialRise: 0.2, // assumption: the vaporiser setting rises 20% at the lower flow to hold the same depth
   maintenanceShare: 0.85, // assumption: share of volatile delivered during maintenance (rest = induction/emergence)
 };
@@ -144,7 +146,7 @@ export function plan(fp, gap, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
     () => {
       const moved = kg.desflurane * clamp01(L.desSwitch);
       kg.desflurane -= moved;
-      kg.sevoflurane += moved * sevoPerDesKg();
+      kg.sevoflurane += (moved * sevoPerDesKg()) / Math.max(0.1, num(L.desFlowRatio) || 1);
     });
   const f = lowFlowFactor(L);
   step("flow", "Lower the fresh gas flow",
@@ -160,10 +162,18 @@ export function plan(fp, gap, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
  */
 export function leakRange(fp, gapIn, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
   const vals = [0.5, 1.5].map((f) => {
-    const g = n2oGap({ ...gapIn, flowLmin: num(gapIn.flowLmin) * f });
+    const g = gapIn.measuredLitres != null && gapIn.measuredLitres !== ""
+      ? n2oGap({ ...gapIn, measuredLitres: num(gapIn.measuredLitres) * f })
+      : n2oGap({ ...gapIn, flowLmin: num(gapIn.flowLmin) * f });
     return plan(fp, g.flag ? null : g, levers, gwpSet).steps.find((s) => s.id === "manifold").saved;
   });
   return [Math.min(...vals), Math.max(...vals)];
+}
+
+/** Desflurane step if desflurane already ran at half the flow sevoflurane would need (a lower bound). */
+export function desRange(fp, gap, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
+  const at = (r) => plan(fp, gap, { ...levers, desFlowRatio: r }, gwpSet).steps.find((s) => s.id === "des").saved;
+  return [at(0.5), at(1)];
 }
 
 /** Values far above any single hospital: probably a unit mistake. */
@@ -188,7 +198,7 @@ function fmt(x) { return (Math.round(num(x) * 10) / 10).toString(); }
  * a line is read only when exactly one plain number is left after removing sizes; otherwise it is
  * skipped as ambiguous. Every line is returned as read or skipped, so the user can check it.
  */
-const QTY_HEAD = /^(qty|quantity|qty\.? ?ordered|quantity ordered|units|no\.? of units|count|ordered|issued|qty issued)$/i;
+const QTY_HEAD = /^(qty|quantity|menge|anzahl|quantité|qté|qty\.? ?ordered|quantity ordered|units|no\.? of units|count|ordered|issued|qty issued)$/i;
 const SIZE_RE = /(\d[\d.,]*)\s*(ml|millilit\w*|kg|l|litres?|liters?)\b/gi;
 
 export function splitRow(line, delim) {
@@ -224,10 +234,10 @@ function toNum(cell, delim) {
 
 function detectAgent(low) {
   if (/entonox|nitronox|equanox|50\s*%\s*n2o|n2o\s*\/\s*o2|nitrous oxide\s*(\/|and|&)\s*oxygen|premix/.test(low)) return "mix";
-  if (/desflurane|suprane|\bdes\b(?!\s*\d)/.test(low)) return "desflurane";
-  if (/sevoflurane|ultane|sevorane|sojourn|\bsevo\b/.test(low)) return "sevoflurane";
-  if (/isoflurane|forane|terrell|aerrane|\biso\b(?![\s-]*\d{4,})/.test(low)) return "isoflurane";
-  if (/nitrous|\bn2o\b|n₂o/.test(low)) return "n2o";
+  if (/desfluran|suprane|\bdes\b(?![\s-]*\d{4,})/.test(low)) return "desflurane";
+  if (/sevofluran|ultane|sevorane|sojourn|\bsevo\b/.test(low)) return "sevoflurane";
+  if (/isofluran|forane|terrell|aerrane|\biso\b(?![\s-]*\d{4,})/.test(low)) return "isoflurane";
+  if (/nitrous|\bn2o\b|n₂o|lachgas|distickstoffmonoxid|protoxyde d.azote/.test(low)) return "n2o";
   return null;
 }
 
@@ -281,7 +291,7 @@ export function parsePurchases(text) {
       const ml = m ? parseFloat(m[1]) : lm ? parseFloat(lm[1]) * 1000 : AGENTS[agent].bottleMl;
       const bottles = (qty * per * ml) / AGENTS[agent].bottleMl; // stored as standard bottles so sizes add up
       out[agent] += bottles;
-      out.lines.push({ line, agent, qty: qty * per, ml, bottles, sizeGuessed: !m && !lm });
+      out.lines.push({ line, agent, qty: qty * per, ml, bottles, sizeGuessed: !m && !lm, abbrev: !/fluran|suprane|ultane|sevorane|sojourn|forane|terrell|aerrane/.test(low) });
     }
   }
   for (const k of VOLATILES) out[k] = Math.round(out[k] * 100) / 100;
