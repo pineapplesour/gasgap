@@ -155,8 +155,10 @@ export function plan(fp, gap, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
 }
 
 /** Share of volatile use removed by a lower maintenance flow (never negative). */
+export const MIN_FGF = 0.5; // below this a circle system cannot reliably replace oxygen uptake; the tool refuses to count it
 export function lowFlowFactor(L) {
   const cur = num(L.currentFgf), tgt = num(L.targetFgf);
+  if (tgt < MIN_FGF) return 0;
   if (cur <= 0 || tgt >= cur) return 0;
   const ratio = (tgt / cur) * (1 + num(L.dialRise));
   return clamp01(L.maintenanceShare) * Math.max(0, 1 - ratio);
@@ -166,50 +168,93 @@ function clamp01(x) { return Math.min(1, num(x)); }
 function fmt(x) { return (Math.round(num(x) * 10) / 10).toString(); }
 
 /**
- * Read a purchasing export pasted as text. One line per item: a product description and a quantity.
- * Returns recognised lines and the ones we could not read, so the user can check every line.
+ * Read a purchasing export pasted as text (CSV, TSV, semicolon CSV, or plain lines).
+ * The quantity comes from a "Qty"/"Quantity" header column when there is one. Without a header,
+ * a line is read only when exactly one plain number is left after removing sizes; otherwise it is
+ * skipped as ambiguous. Every line is returned as read or skipped, so the user can check it.
  */
+const QTY_HEAD = /^(qty|quantity|qty\.? ?ordered|quantity ordered|units|no\.? of units|count|ordered|issued|qty issued)$/i;
+const SIZE_RE = /(\d[\d.,]*)\s*(ml|millilit\w*|kg|l|litres?|liters?)\b/gi;
+
+export function splitRow(line, delim) {
+  if (!delim) return [line];
+  const cells = []; let cur = "", q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+    else if (ch === delim && !q) { cells.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function toNum(cell, delim) {
+  let c = String(cell).trim().replace(/^[$€£₩¥]/, "");
+  if (delim === ";" && /^\d+,\d+$/.test(c)) c = c.replace(",", "."); // decimal comma in semicolon CSV
+  c = c.replace(/(?<=\d)[,\s](?=\d{3}\b)/g, ""); // thousands separators
+  return /^-?\d+(\.\d+)?$/.test(c) ? parseFloat(c) : NaN;
+}
+
+function detectAgent(low) {
+  if (/entonox|nitronox|equanox|50\s*%\s*n2o|n2o\s*\/\s*o2|nitrous oxide\s*(\/|and|&)\s*oxygen|premix/.test(low)) return "mix";
+  if (/desflurane|suprane|\bdes\b(?!\s*\d)/.test(low)) return "desflurane";
+  if (/sevoflurane|ultane|sevorane|sojourn|\bsevo\b/.test(low)) return "sevoflurane";
+  if (/isoflurane|forane|terrell|aerrane|\biso\b(?![\s-]*\d{4,})/.test(low)) return "isoflurane";
+  if (/nitrous|\bn2o\b|n₂o/.test(low)) return "n2o";
+  return null;
+}
+
 export function parsePurchases(text) {
   const out = { desflurane: 0, sevoflurane: 0, isoflurane: 0, n2oLitres: 0, bottleMl: {}, lines: [], skipped: [] };
-  const mlSeen = { desflurane: {}, sevoflurane: {}, isoflurane: {} };
-  for (const raw of String(text || "").split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
+  const rows = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const sample = rows.slice(0, 5).join("\n");
+  const delim = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : sample.includes(",") ? "," : null;
+  let qtyCol = -1;
+  for (const line of rows) {
+    const cells = splitRow(line, delim);
     const low = line.toLowerCase();
-    let agent = null;
-    if (/entonox|nitronox|50\s*%\s*n2o|n2o\s*\/\s*o2|nitrous oxide\s*\/\s*oxygen|premix/.test(low)) {
-      out.skipped.push({ line, why: "N2O/oxygen mix: enter the N2O share by hand" });
-      continue;
-    }
-    if (/desflurane|suprane|\bdes\b/.test(low)) agent = "desflurane";
-    else if (/sevoflurane|ultane|sevorane|sojourn|\bsevo\b/.test(low)) agent = "sevoflurane";
-    else if (/isoflurane|forane|terrell|\biso\b/.test(low)) agent = "isoflurane";
-    else if (/nitrous|\bn2o\b|n₂o/.test(low)) agent = "n2o";
+    // header row?
+    const qi = cells.findIndex((c) => QTY_HEAD.test(c.replace(/[*:]/g, "").trim()));
+    if (qi >= 0 && cells.every((c) => Number.isNaN(toNum(c, delim)))) { qtyCol = qi; out.skipped.push({ line, why: `header: quantity is the "${cells[qi]}" column` }); continue; }
+    const agent = detectAgent(low);
+    if (agent === "mix") { out.skipped.push({ line, why: "N2O/oxygen mix: enter the N2O share by hand" }); continue; }
     if (!agent) { out.skipped.push({ line, why: "not an anaesthetic gas" }); continue; }
-    // quantity = the last number on the line that is not part of a size (ml, l, kg)
-    const cleaned = low.replace(/(\d[\d,.]*)\s*(ml|millilit\w*|kg|l\b|litres?|liters?)/g, " ");
-    const nums = cleaned.match(/-?\d[\d,]*(\.\d+)?/g);
-    if (nums && /^-/.test(nums[nums.length - 1]) && /[\s,;:x×]-\d[\d,.]*\s*$/.test(" " + cleaned)) { out.skipped.push({ line, why: "negative quantity (a return?): not counted" }); continue; }
-    if (nums) nums[nums.length - 1] = nums[nums.length - 1].replace(/^-/, "");
-    const qty = nums ? parseFloat(nums[nums.length - 1].replace(/,/g, "")) : NaN;
-    if (!Number.isFinite(qty) || qty < 0) { out.skipped.push({ line, why: "no quantity found" }); continue; }
+    // quantity
+    let qty = NaN, why = "no quantity found";
+    if (qtyCol >= 0 && cells.length > qtyCol) {
+      qty = toNum(cells[qtyCol], delim);
+      if (Number.isNaN(qty)) why = `no number in the quantity column ("${cells[qtyCol]}")`;
+    } else {
+      // cells that are plain numbers (sizes and codes removed)
+      let cands;
+      if (delim && cells.length > 1) cands = cells.map((c) => toNum(c, delim)).filter((v) => !Number.isNaN(v));
+      else {
+        const rest = low.replace(SIZE_RE, " ").replace(/\b\d{3,}-\d+(-\d+)?\b/g, " ").replace(/(case|pack|box|carton) of \d+/g, " ");
+        cands = (rest.match(/-?\d[\d,]*(\.\d+)?/g) || []).map((x) => parseFloat(x.replace(/,/g, "")));
+      }
+      if (cands.length === 1) qty = cands[0];
+      else if (cands.length > 1) why = "several numbers on the line (quantity, price?): add a header row with a Qty column";
+    }
+    if (Number.isNaN(qty)) { out.skipped.push({ line, why }); continue; }
+    if (qty < 0) { out.skipped.push({ line, why: "negative quantity (a return?): not counted" }); continue; }
+    const pack = low.match(/(?:case|pack|box|carton) of (\d+)|(\d+)\s*[x×]\s*\d[\d.]*\s*ml/);
+    const per = pack ? parseInt(pack[1] || pack[2], 10) : 1;
     if (agent === "n2o") {
-      const lit = low.match(/(\d[\d,.]*)\s*(l\b|litres?|liters?)/);
-      const kgm = low.match(/(\d[\d,.]*)\s*kg/);
+      const lit = low.match(/(\d[\d,.]*)\s*(l|litres?|liters?)\b/);
+      const kgm = low.match(/(\d[\d,.]*)\s*kg\b/);
       let litres;
-      if (lit) litres = parseFloat(lit[1].replace(/,/g, "")) * qty;
-      else if (kgm) litres = n2oLitresFromKg(parseFloat(kgm[1].replace(/,/g, "")) * qty);
+      if (lit) litres = parseFloat(lit[1].replace(/,/g, "")) * qty * per;
+      else if (kgm) litres = n2oLitresFromKg(parseFloat(kgm[1].replace(/,/g, "")) * qty * per);
       else { out.skipped.push({ line, why: "N2O line needs a size in litres or kg per cylinder" }); continue; }
       out.n2oLitres += litres;
-      out.lines.push({ line, agent, qty, litres });
+      out.lines.push({ line, agent, qty: qty * per, litres });
     } else {
-      const m = low.match(/(\d[\d,.]*)\s*(ml|millilit)/);
-      const ml = m ? parseFloat(m[1].replace(/,/g, "")) : AGENTS[agent].bottleMl;
-      // store everything as standard bottles so the sizes add up correctly
-      const bottles = (qty * ml) / AGENTS[agent].bottleMl;
+      const m = low.match(/(\d[\d.]*)\s*(ml|millilit)/);
+      const ml = m ? parseFloat(m[1]) : AGENTS[agent].bottleMl;
+      const bottles = (qty * per * ml) / AGENTS[agent].bottleMl; // stored as standard bottles so sizes add up
       out[agent] += bottles;
-      mlSeen[agent][ml] = 1;
-      out.lines.push({ line, agent, qty, ml, bottles, sizeGuessed: !m });
+      out.lines.push({ line, agent, qty: qty * per, ml, bottles, sizeGuessed: !m });
     }
   }
   for (const k of VOLATILES) out[k] = Math.round(out[k] * 100) / 100;
@@ -222,12 +267,13 @@ export const SAMPLE = {
   purchases: { desflurane: 300, sevoflurane: 720, isoflurane: 24, n2oLitres: 304200 },
   gap: { purchasedLitres: 304200, casesPerWeek: 10, minutesPerCase: 60, flowLmin: 2 },
   csv: [
-    "Item,Description,Qty",
-    "10019-644-64,SUPRANE (desflurane) 240 mL bottle,300",
-    "0074-4456-04,ULTANE sevoflurane 250 mL,720",
-    "66794-017-25,Isoflurane USP 250 mL,24",
-    "N2O-G,Nitrous oxide cylinder size G 9000 L,33",
-    "N2O-E,Nitrous oxide cylinder size E 1800 L,4",
-    "SODA-5,Soda lime 5 kg,40",
+    "Item,Description,Qty,Unit price",
+    '10019-644-64,SUPRANE (desflurane) 240 mL bottle,300,"1,035.00"',
+    "0074-4456-04,ULTANE sevoflurane 250 mL,720,185.50",
+    "66794-017-25,Isoflurane USP 250 mL,24,42.00",
+    "N2O-G,Nitrous oxide cylinder size G 9000 L,33,96.00",
+    "N2O-E,Nitrous oxide cylinder size E 1800 L,4,28.00",
+    "SODA-5,Soda lime 5 kg,40,31.00",
+    "ENT-G,Entonox 50/50 cylinder,6,88.00",
   ].join("\n"),
 };

@@ -17,9 +17,9 @@
     <a class="logo" href="#footprint" aria-label="GasGap home"><img src="icon.svg" alt="" width="28" height="28"><span>GasGap</span></a>
     <nav class="tabs" aria-label="Steps">
       <a href="#footprint" data-tab="footprint"><b>1</b> Footprint</a>
-      <a href="#gap" data-tab="gap"><b>2</b> N₂O gap</a>
+      <a href="#gap" data-tab="gap"><b>2</b> <span class="long">N₂O gap</span><span class="short">Gap</span></a>
       <a href="#plan" data-tab="plan"><b>3</b> Plan</a>
-      <a href="#case" data-tab="case">One case</a>
+      <a href="#case" data-tab="case"><span class="long">One case</span><span class="short">Case</span></a>
       <a href="#method" data-tab="method">Method</a>
     </nav>
   </div>
@@ -78,7 +78,7 @@
 <section id="gap" class="screen" aria-labelledby="h-gap" hidden>
   <div class="intro">
     <p class="eyebrow">Step 2 of 3 · N₂O gap</p>
-    <h1 id="h-gap">How much nitrous oxide leaks before it reaches a patient?</h1>
+    <h1 id="h-gap">How much nitrous oxide never reaches a patient?</h1>
     <p class="lead">In piped systems most nitrous oxide can be lost in the manifold and pipes. The NoMoreGas study of 18 London hospitals found only an estimated 18% of what was bought was used clinically. Compare what you buy with what you use.</p>
   </div>
   <div class="grid">
@@ -96,8 +96,8 @@
       <div id="gap-empty" class="empty"><p class="big-q">Enter what you buy and roughly how much you use.</p></div>
       <div id="gap-out" hidden>
         <div class="tank" aria-hidden="true"><div class="tank-used" id="tank-used"></div><div class="tank-lost" id="tank-lost"></div></div>
-        <div class="tank-key"><span><i class="k used"></i>Used on patients <b id="gap-used">0</b></span><span><i class="k lost"></i>Never reached a patient <b id="gap-lost">0</b></span></div>
-        <p class="kpi-lbl">Lost before use</p>
+        <div class="tank-key"><span><i class="k used"></i>Used on patients <b id="gap-used">0</b></span><span><i class="k lost"></i>Not accounted for by clinical use <b id="gap-lost">0</b></span></div>
+        <p class="kpi-lbl">Not accounted for</p>
         <p class="kpi"><span id="gap-t">0</span> <small>t CO₂e a year</small></p>
         <p class="kpi-sub" id="gap-car"></p>
         <p class="callout" id="gap-note"></p>
@@ -133,12 +133,13 @@
       <p class="lbl">What your department can do</p>
       <div class="lever"><label for="l-manifold">Nitrous oxide leaks removed <output id="o-manifold"></output></label><input type="range" id="l-manifold" min="0" max="100" step="5"><p class="hint">Share of the step 2 gap removed by closing the manifold and using small cylinders where N₂O is given. 90% is an assumption; a re-measure after the change tells you the real number.</p></div>
       <div class="lever"><label for="l-n2o">Clinical N₂O use replaced <output id="o-n2o"></output></label><input type="range" id="l-n2o" min="0" max="100" step="5"></div>
-      <div class="lever"><label for="l-des">Desflurane moved to sevoflurane <output id="o-des"></output></label><input type="range" id="l-des" min="0" max="100" step="5"><p class="hint">At the same depth (MAC), 1 kg of desflurane is replaced by about 0.31 kg of sevoflurane.</p></div>
+      <div class="lever"><label for="l-des">Desflurane moved to sevoflurane <output id="o-des"></output></label><input type="range" id="l-des" min="0" max="100" step="5"><p class="hint">At the same depth (MAC) and the same flow, 1 kg of desflurane is replaced by about 0.31 kg of sevoflurane. Desflurane use is restricted in the EU from 2026 (F-gas Regulation 2024/573); where it is already gone this step is zero and the ranking changes.</p></div>
       <div class="lever"><label for="l-fgf">Maintenance fresh gas flow, L/min <output id="o-fgf"></output></label>
         <div class="field2">
           <div class="field"><label for="l-cur" class="sm">Now</label><input id="l-cur" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="l-tgt" class="sm">Target</label><input id="l-tgt" inputmode="decimal" autocomplete="off"></div>
         </div>
+        <p class="hint" id="fgf-hint">Lowest counted: 0.5 L/min. US sevoflurane label: flows below 1 L/min are not recommended, and at 1 to under 2 L/min exposure should not exceed 2 MAC-hours.</p>
         <details><summary>Assumptions for lower flow</summary>
           <div class="field2">
             <div class="field"><label for="l-rise" class="sm">Vaporiser setting rises by, %</label><input id="l-rise" inputmode="decimal" autocomplete="off"></div>
@@ -169,7 +170,7 @@
         <button role="radio" data-agent="sevoflurane" aria-checked="false">Sevoflurane</button>
         <button role="radio" data-agent="isoflurane" aria-checked="false">Isoflurane</button>
       </div>
-      <div class="lever big"><label for="c-fgf">Fresh gas flow <output id="o-cfgf"></output></label><input type="range" id="c-fgf" min="0.3" max="6" step="0.1" value="2"></div>
+      <div class="lever big"><label for="c-fgf">Fresh gas flow <output id="o-cfgf"></output></label><input type="range" id="c-fgf" min="0.5" max="6" step="0.1" value="2"></div>
       <div class="lever"><label for="c-mac">Depth <output id="o-cmac"></output></label><input type="range" id="c-mac" min="0.5" max="1.5" step="0.1" value="1"><p class="hint" id="c-dial"></p></div>
       <div class="field"><label for="c-min">Minutes</label><input id="c-min" inputmode="decimal" autocomplete="off" value="60"></div>
     </div>
@@ -181,6 +182,7 @@
       <p class="lbl">Same depth and time, other choices</p>
       <ul class="cmp" id="c-cmp"></ul>
       <p class="hint" id="c-liq"></p>
+      <p class="hint" id="c-label" hidden>US sevoflurane label: fresh gas flows below 1 L/min are not recommended.</p>
     </div>
   </div>
 </section>
@@ -214,11 +216,24 @@
         <tr><td>Nitrous oxide</td><td>44.013</td><td>gas</td><td>-</td><td>273</td><td>273</td><td>109 y</td></tr>
       </tbody>
     </table>
+    <h2>Checks against published measurements</h2>
+    <table class="tbl">
+      <thead><tr><th>Study</th><th>Their result</th><th>GasGap, same inputs</th></tr></thead>
+      <tbody>
+        <tr><td>NoMoreGas, 18 London hospitals: 6,487,200 L bought, 1,175,348 L used</td><td>18% used, 5,311,852 L lost</td><td>18% used, 5,311,852 L lost</td></tr>
+        <tr><td>Gaff et al., 18 days of cylinder weighing: 11,686 L used up, 1,932 L clinical</td><td>83.5% leaked, 101 t CO₂e a year</td><td>83.5%, 98.8 t a year (2% lower: GasGap uses gas density at 20 °C)</td></tr>
+        <tr><td>Rule of thumb: liquid mL per hour ≈ 3 × flow × %</td><td>sevoflurane 2 L/min, 2%: 12 mL</td><td>13.4 mL (exact vapour formula)</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">These run as automated tests on every change (test/engine.test.mjs).</p>
+    <h2>Other tools</h2>
+    <p>Good calculators already exist: Yale's Gassing Greener app turns one clinician's case or a facility's purchases into CO₂e, and the Anaesthetic Impact Calculator compares agents and flows for a case. GasGap adds two things a green team needs next: the nitrous oxide gap (bought versus used), and a ranked plan that applies changes in sequence so savings are not counted twice. It reads a pasted purchasing export and needs no install.</p>
     <h2>What it cannot do</h2>
     <ul>
       <li>It does not give clinical advice. Agent and flow are the anaesthetist's decision for each patient; the slider values are department-level goals.</li>
       <li>Purchases are not use: stock changes, expired bottles and spills shift the year's number. Use a full year.</li>
-      <li>Clinical N₂O use is an estimate from a few typed numbers, so the gap is an estimate too. A five-day measurement gives a better one.</li>
+      <li>Clinical N₂O use is an estimate from a few typed numbers, so the gap is an estimate too. The gap can be leaks, but also unrecorded use (labour ward, dental, emergency department) or stock changes. A five-day measurement gives a better answer.</li>
+      <li>Desflurane to sevoflurane assumes the same fresh gas flow. Many teams already run desflurane at lower flow, so the real saving can be somewhat smaller; the 13-fold difference in GWP per kg dominates either way.</li>
       <li>Vaporiser rise and maintenance share in the plan are assumptions, shown and editable. Published GWP values disagree, especially for sevoflurane (130 to 195 for 100 years); you can switch sets.</li>
       <li>It counts only the gas itself, not manufacture, transport, waste anaesthetic gas capture or intravenous alternatives.</li>
       <li>Entonox (50% N₂O and oxygen) lines are not read automatically; add their N₂O share by hand.</li>
@@ -235,6 +250,8 @@
       <li>Gaff SJ et al. Anaesth Intensive Care 2024;52:127 (cylinder weighing over 18 days: 83.5% of N₂O leaked from the manifold-pipeline before use).</li>
       <li>Chakera A et al. The Nitrous Oxide Project. Anaesthesia 2024;79:270 (piped systems as the main source of N₂O loss and waste in the NHS).</li>
       <li>US EPA, Greenhouse Gas Emissions from a Typical Passenger Vehicle, EPA-420-F-23-014 (2023).</li>
+      <li>ULTANE (sevoflurane) US prescribing information: flow and MAC-hour limits (Compound A).</li>
+      <li>Regulation (EU) 2024/573 on fluorinated greenhouse gases, Article 13(8): desflurane use prohibited from 1 January 2026 unless strictly necessary.</li>
     </ol>
     <p class="hint">Built by Hyeongbin Park, Biomedical Engineering, Yonsei University, for Green Shift Hacks. Open source (MIT).</p>
   </div>

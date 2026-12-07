@@ -5,7 +5,7 @@ import { parsePurchases, SAMPLE, purchaseFootprint } from "../site/engine.mjs";
 test("sample purchase list reads to the same numbers as typed input", () => {
   const r = parsePurchases(SAMPLE.csv);
   assert.equal(r.desflurane, 300); assert.equal(r.sevoflurane, 720); assert.equal(r.isoflurane, 24); assert.equal(r.n2oLitres, 304200);
-  assert.equal(r.lines.length, 5); assert.equal(r.skipped.length, 2);
+  assert.equal(r.lines.length, 5); assert.equal(r.skipped.length, 3); // header, soda lime, Entonox
 });
 
 test("bottle sizes are converted to standard bottles", () => {
@@ -14,7 +14,7 @@ test("bottle sizes are converted to standard bottles", () => {
 });
 
 test("brand names, kg cylinders and thousands separators", () => {
-  const r = parsePurchases("Suprane, 1,200\nNitrous oxide 3.0 kg cylinder, 10\nSevorane 250 mL x 4");
+  const r = parsePurchases("Suprane\t1,200\nNitrous oxide 3.0 kg cylinder\t10\nSevorane 250 mL\t4");
   assert.equal(r.desflurane, 1200);
   assert.equal(r.sevoflurane, 4);
   assert.ok(Math.abs(r.n2oLitres - 16393) < 2, String(r.n2oLitres));
@@ -25,6 +25,30 @@ test("Entonox and unknown lines are skipped with a reason, never guessed", () =>
   assert.equal(r.lines.length, 0);
   assert.deepEqual(r.skipped.map((s) => s.why), ["N2O/oxygen mix: enter the N2O share by hand", "N2O line needs a size in litres or kg per cylinder", "not an anaesthetic gas"]);
   assert.equal(purchaseFootprint(r).total, 0);
+});
+
+test("a price column never becomes the quantity", () => {
+  const withHead = parsePurchases("Description,Qty,Unit price\nSevoflurane 250 mL,720,85.50");
+  assert.equal(withHead.sevoflurane, 720);
+  const noHead = parsePurchases("Sevoflurane 250 mL,720,85.50");
+  assert.equal(noHead.sevoflurane, 0);
+  assert.match(noHead.skipped[0].why, /several numbers/);
+});
+
+test("Qty column found in any position, quoted thousands, semicolon CSV with decimal comma", () => {
+  assert.equal(parsePurchases('Qty,Item\n"1,200",Suprane 240 mL').desflurane, 1200);
+  assert.equal(parsePurchases("Artikel;Menge\nSevofluran 250 ml;12,5").sevoflurane, 0); // German name not recognised: skipped, not guessed
+  assert.equal(parsePurchases("Item;Quantity\nSevoflurane 250 ml;12,5").sevoflurane, 12.5);
+});
+
+test("packs: 'case of 6' and '6 x 250 mL' multiply", () => {
+  assert.equal(parsePurchases("Sevoflurane 250 mL case of 6, 10").sevoflurane, 60);
+  assert.equal(parsePurchases("Item\tQty\nUltane 6 x 250 mL\t2").sevoflurane, 12);
+});
+
+test("ISO standard numbers are not isoflurane", () => {
+  const r = parsePurchases("Breathing circuit ISO 13485 certified, 50\nIso 250 mL, 3");
+  assert.equal(r.lines.length, 1); assert.equal(r.isoflurane, 3);
 });
 
 test("negative quantities (returns) are skipped", () => {

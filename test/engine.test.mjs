@@ -71,6 +71,28 @@ test("lower-flow saving is zero when target ≥ current or the dial rise cancels
   near(E.lowFlowFactor({ currentFgf: 2, targetFgf: 1, dialRise: 0.2, maintenanceShare: 0.85 }), 0.34, 1e-9, "default");
 });
 
+test("targets below 0.5 L/min are not counted", () => {
+  assert.equal(E.lowFlowFactor({ currentFgf: 2, targetFgf: 0, dialRise: 0.2, maintenanceShare: 0.85 }), 0);
+  assert.equal(E.lowFlowFactor({ currentFgf: 2, targetFgf: 0.4, dialRise: 0.2, maintenanceShare: 0.85 }), 0);
+  assert.ok(E.lowFlowFactor({ currentFgf: 2, targetFgf: 0.5, dialRise: 0.2, maintenanceShare: 0.85 }) > 0);
+});
+
+test("Gaff et al. 2024 cylinder weighing: 83.5% leak, ~101 t a year (ours 98.8 t: 20 °C gas density)", () => {
+  // 18 days: cylinders lost 11,686 L, clinical use 1,932 L
+  const g = E.n2oGap({ purchasedLitres: 11686, casesPerWeek: 1, minutesPerCase: 1932, flowLmin: 1, weeks: 1 });
+  near(g.lossShare, 0.835, 0.001, "leak share");
+  assert.equal(g.lost, 9754);
+  near((g.lostT * 365) / 18, 101, 101 * 0.03, "annual tonnes within 3% of the paper");
+});
+
+test("desflurane-free sample: the N2O manifold becomes the biggest lever", () => {
+  const fp = E.purchaseFootprint({ ...E.SAMPLE.purchases, desflurane: 0 });
+  const p = E.plan(fp, E.n2oGap(E.SAMPLE.gap));
+  near(fp.total, 210.2, 0.1, "footprint");
+  const top = [...p.steps].sort((a, b) => b.saved - a.saved)[0];
+  assert.equal(top.id, "manifold");
+});
+
 test("sample hospital numbers shown in the demo", () => {
   const fp = E.purchaseFootprint(E.SAMPLE.purchases);
   near(fp.total, 483.4, 0.1, "footprint");

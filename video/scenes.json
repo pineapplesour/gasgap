@@ -1,0 +1,58 @@
+[
+ {
+  "id": "title",
+  "say": "GasGap shows a hospital how much climate harm its anaesthetic gases cause, where it comes from, and what to change first. It runs in the browser and uses only purchase records."
+ },
+ {
+  "id": "why",
+  "say": "Anaesthetic gases are greenhouse gases that are barely metabolised, so almost everything a hospital buys ends up in the air. One hour of desflurane at two litres a minute emits about 150 kilograms of CO2 equivalent."
+ },
+ {
+  "id": "sample",
+  "say": "Step one: footprint. I load a sample hospital. It is made up, but its nitrous oxide purchase is the median of 18 London hospitals in the NoMoreGas study."
+ },
+ {
+  "id": "footprint",
+  "say": "Three hundred bottles of desflurane, seven hundred and twenty of sevoflurane, and three hundred thousand litres of nitrous oxide add up to 483 tonnes of CO2 equivalent a year. Desflurane is 57 percent of the warming, but only 11 percent of the gas by weight."
+ },
+ {
+  "id": "paste",
+  "say": "A green team doesn't need to retype anything: paste a purchasing export. Every line is shown back as read, or skipped with a reason. Soda lime is ignored, and an Entonox mix would never be guessed."
+ },
+ {
+  "id": "gap",
+  "say": "Step two: the nitrous oxide gap. We compare what was bought with a rough estimate of use: ten cases a week, an hour each, two litres a minute. 79 percent never reached a patient. That is 121 tonnes a year leaking from the manifold and pipes."
+ },
+ {
+  "id": "plan",
+  "say": "Step three: the plan. Four changes hospitals have already made, applied one after another so nothing is counted twice. Together they cut 388 tonnes a year, 80 percent."
+ },
+ {
+  "id": "rank",
+  "say": "The ranking matters most. Here, moving desflurane to sevoflurane saves 240 tonnes and closing the manifold 109. Lowering fresh gas flow saves 31, so it comes third."
+ },
+ {
+  "id": "sliders",
+  "say": "Each slider is what the department can commit to. If only half the desflurane moves, the saving updates at once. The low flow assumptions are visible and editable."
+ },
+ {
+  "id": "report",
+  "say": "The result prints as a one-page report for the green team or a manager."
+ },
+ {
+  "id": "case",
+  "say": "For teaching, the one case view: the same anaesthetic at the same depth. Desflurane at two litres: 153 kilograms. Sevoflurane: under four."
+ },
+ {
+  "id": "method",
+  "say": "Every number has a source: IPCC AR6 global warming potentials, FDA drug labels, and published hospital studies. You can switch GWP sets."
+ },
+ {
+  "id": "limits",
+  "say": "Limits: it is not clinical advice, purchases are not exactly use, the gap is an estimate, and it has not yet been tried with a real hospital's data."
+ },
+ {
+  "id": "close",
+  "say": "No patient data, no account, nothing leaves the browser. GasGap: find the gas, close the gap."
+ }
+]

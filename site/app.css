@@ -12,6 +12,7 @@ a{color:var(--blue)}
 .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--g900);text-decoration:none;letter-spacing:-.03em}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
+.tabs .short{display:none}
 .tabs a{white-space:nowrap;padding:8px 12px;border-radius:10px;color:var(--g600);text-decoration:none;font-weight:600;font-size:15px}
 .tabs a b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--g100);font-size:12px;margin-right:4px}
 .tabs a[aria-current=page]{color:var(--g900);background:var(--g100)}
@@ -38,7 +39,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);background:#fff
 input[aria-invalid=true]{border-color:var(--red);background:var(--red50)}
 .field2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.field3 label{font-size:13px;color:var(--g600);font-weight:500;min-height:2.6em}
+.field3 label{font-size:13px;color:var(--g600);font-weight:500;min-height:3em;display:flex;align-items:flex-end}
 .hint{margin:6px 0 0;color:var(--g600);font-size:14px}
 .err{color:var(--red)}
 .seg{display:flex;background:var(--g100);border-radius:14px;padding:4px;margin-bottom:22px;gap:4px}
@@ -119,6 +120,10 @@ summary{cursor:pointer;color:var(--g700);font-weight:600;font-size:14px;margin-b
 .report{display:none}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media (max-width:860px){
+  .tabs .long{display:none}
+  .tabs .short{display:inline}
+  .logo{display:none}
+  .tabs a b{margin-right:2px}
   .grid,.plan-grid{grid-template-columns:1fr}
   .result{position:static}
   main{padding:24px 16px 64px}
@@ -126,9 +131,11 @@ summary{cursor:pointer;color:var(--g700);font-weight:600;font-size:14px;margin-b
   .lead{font-size:16px}
   .card{padding:22px 18px;border-radius:20px}
   .kpi{font-size:44px}
-  .top-in{padding:0 12px;gap:10px}
+  .top-in{padding:0 8px;gap:6px}
   .logo span{display:none}
-  .tabs a{padding:8px 9px;font-size:14px}
+  .tabs a{padding:8px 5px;font-size:13px}
+  .tabs a b{width:18px;height:18px;font-size:11px}
+  .tabs{gap:2px}
   .field3{grid-template-columns:1fr 1fr 1fr;gap:8px}
   .tbl{font-size:12px}
 }

@@ -123,10 +123,10 @@ function renderGap({ gap, buy, fp }) {
   $("gap-used").textContent = `${nf(Math.min(gap.clinical, gap.purchased))} L`;
   $("gap-lost").textContent = `${nf(gap.lost)} L (${pct(gap.lossShare)})`;
   $("gap-t").textContent = t1(gap.lostT);
-  $("gap-car").textContent = gap.lostT > 0 ? `About the same as ${km(gap.lostCarKm)}, for nothing.` : "";
+  $("gap-car").textContent = gap.lostT > 0 ? `About the same as ${km(gap.lostCarKm)}.` : "";
   let note;
   if (gap.flag === "clinical-exceeds-purchase") note = `<span class="err">Your estimate of clinical use (${nf(gap.clinical)} L) is more than you bought.</span> Check the numbers: a cylinder bought the year before, or a too-high flow or case count.`;
-  else if (gap.lossShare >= 0.5) note = `<b>${pct(gap.lossShare)}</b> of the nitrous oxide you buy never reaches a patient. NoMoreGas found 82% across 18 London hospitals. Losses this large point to the manifold and pipes: leak-test them, or close the manifold and use small cylinders at the point of care.`;
+  else if (gap.lossShare >= 0.5) note = `<b>${pct(gap.lossShare)}</b> of the nitrous oxide you buy is not accounted for by the clinical use you entered. NoMoreGas found 82% across 18 London hospitals, mostly leaks in the manifold and pipes. First check for unrecorded use (labour ward, dental, emergency) and stock, then leak-test the pipeline, or close the manifold and use small cylinders at the point of care.`;
   else if (gap.lossShare >= 0.15) note = `<b>${pct(gap.lossShare)}</b> is unaccounted for. Some of that may be stock or cylinders returned part-full; a five-day measurement would tell you.`;
   else note = `Your gap is small (${pct(gap.lossShare)}). Your use is close to what you buy.`;
   $("gap-note").innerHTML = note;
@@ -137,6 +137,12 @@ function renderPlan({ has, pl, gap, L }) {
   $("plan-out").hidden = !has;
   for (const [k, id] of [["manifold", "o-manifold"], ["n2o", "o-n2o"], ["des", "o-des"]]) $(id).textContent = `${S.l[k]}%`;
   $("o-fgf").textContent = `${nf(L.currentFgf, 1)} → ${nf(L.targetFgf, 1)}`;
+  const low = L.targetFgf > 0 && L.targetFgf < E.MIN_FGF, zero = S.l.tgt !== "" && L.targetFgf === 0;
+  if (low || zero) $("l-tgt").setAttribute("aria-invalid", "true");
+  $("fgf-hint").className = "hint" + (low || zero || (L.targetFgf < 1 && L.targetFgf >= E.MIN_FGF) ? " err" : "");
+  $("fgf-hint").textContent = low || zero
+    ? "Targets below 0.5 L/min are not counted: the flow must at least replace the oxygen the patient uses."
+    : "Lowest counted: 0.5 L/min. US sevoflurane label: flows below 1 L/min are not recommended, and at 1 to under 2 L/min exposure should not exceed 2 MAC-hours.";
   if (!has) return;
   $("plan-saved").textContent = t1(pl.saved);
   $("plan-sub").textContent = `${pct(pl.savedShare)} of ${t1(pl.start)} t, about ${km(pl.carKmSaved)}, every year.`;
@@ -178,6 +184,7 @@ function renderCase() {
     .map((o) => `<li class="${o.r.kgCO2e === lo ? "lowest" : ""}"><span>${o.label}</span><b>${nf(o.r.kgCO2e, o.r.kgCO2e < 10 ? 1 : 0)} kg</b></li>`)
     .join("");
   $("c-liq").textContent = `This case uses about ${nf(r.liquidMl, 0)} mL of liquid ${a.name.toLowerCase()}. *At lower flow the vaporiser is set 20% higher to keep the same depth (an assumption).`;
+  $("c-label").hidden = !(caseAgent === "sevoflurane" && fgf < 1);
   S.c = { agent: caseAgent, fgf, mac, min };
   save();
 }
@@ -189,7 +196,7 @@ function report(pl, gap) {
   const date = new Date().toISOString().slice(0, 10);
   const gw = E.GWP_SETS[S.gwp].label;
   const rows = m.fp.rows.filter((r) => r.amount > 0);
-  const gapLine = gap && !gap.flag ? `${nf(gap.purchased)} L bought, about ${nf(gap.clinical)} L used clinically: ${pct(gap.lossShare)} (${t1(gap.lostT)} t CO2e) never reached a patient.` : "Not assessed.";
+  const gapLine = gap && !gap.flag ? `${nf(gap.purchased)} L bought, about ${nf(gap.clinical)} L used clinically: ${pct(gap.lossShare)} (${t1(gap.lostT)} t CO2e) not accounted for by clinical use.` : "Not assessed.";
   const steps = [...pl.steps].sort((a, b) => b.saved - a.saved);
   lastText = [
     `GasGap report (${date})`,

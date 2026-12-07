@@ -10,6 +10,8 @@ Inhaled anaesthetics are greenhouse gases that are barely metabolised, so nearly
 
 Hospitals that acted have cut these emissions hard: removing desflurane and limiting flow and N₂O lowered CO₂e per patient by 82.8% over 124,428 patients at one US centre (Seibold et al., BJA 2025). But a green team first has to answer three questions, usually in a spreadsheet: how big is our footprint, where is it coming from, and which change is worth doing first?
 
+Good calculators exist (Yale's Gassing Greener app for cases and facility purchases; the Anaesthetic Impact Calculator for single cases). GasGap adds the N₂O gap (bought versus used) and a ranked plan that never double counts, from a pasted purchasing export, in a browser.
+
 ## What GasGap does
 
 1. **Footprint** - type (or paste) one year of purchases: bottles of desflurane, sevoflurane and isoflurane, litres of nitrous oxide. GasGap converts them to kg and tonnes of CO₂e, with a breakdown by agent. A pasted purchasing export is read line by line, every line shown back as read or skipped with the reason (e.g. Entonox mixes are never guessed).
@@ -29,7 +31,17 @@ Everything runs in the browser. No account, no server, no patient data: purchase
 | Nitrous oxide | 304,200 L (median NoMoreGas site) | 152.0 |
 | **Total** | | **483.4** |
 
-With 10 N₂O cases a week × 60 min × 2 L/min, 79% of the N₂O never reaches a patient (120.8 t). The default plan (90% of leaks fixed, 25% of clinical N₂O replaced, 90% of desflurane moved, 2 → 1 L/min) cuts **387.7 t CO₂e a year (80%)**, inside the 22-90% range reported by the 16 studies in a 2026 systematic review (which rated the evidence very uncertain). Biggest single step: desflurane to sevoflurane (240 t), then the N₂O leaks (109 t).
+With 10 N₂O cases a week × 60 min × 2 L/min, 79% of the N₂O is not accounted for by clinical use (120.8 t). The default plan (90% of leaks fixed, 25% of clinical N₂O replaced, 90% of desflurane moved, 2 → 1 L/min) cuts **387.7 t CO₂e a year (80%)**. This is a scenario, not a measurement (for comparison, a 2026 systematic review found reductions of 22-90% in the 16 studies reporting emissions, with very uncertain evidence). Biggest single step: desflurane to sevoflurane (240 t), then the N₂O leaks (109 t).
+
+Without desflurane (restricted in the EU from 2026, phased out across NHS England), the same hospital emits 210.2 t and the plan cuts 136.3 t (65%); the N₂O manifold becomes the largest step (108.7 t).
+
+## Checks against published measurements (automated tests)
+
+| Study | Their result | GasGap |
+|---|---|---|
+| NoMoreGas (BJA 2024): 6,487,200 L bought, 1,175,348 L used | 18% used, 5,311,852 L lost | identical |
+| Gaff et al. (AIC 2024): 11,686 L depleted, 1,932 L clinical in 18 days | 83.5% leaked, 101 t/yr | 83.5%, 98.8 t/yr (20 °C gas density) |
+| Rule of thumb mL/h ≈ 3 × flow × % (sevo 2 L/min 2%) | 12 mL | 13.4 mL |
 
 ## How it counts
 
@@ -52,7 +64,7 @@ Global warming potentials can be switched between IPCC AR6 100-year (default), A
 
 ```
 python3 tools/serve.py 8080      # serves site/ with the same headers as production
-npm test                         # node --test: 17 unit tests (physics, sources, parser, plan)
+npm test                         # node --test: 24 unit tests (physics, sources, parser, plan)
 python e2e/smoke.py http://127.0.0.1:8080 shots   # Playwright, desktop + phone
 ```
 
