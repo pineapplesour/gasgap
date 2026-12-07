@@ -187,7 +187,7 @@ with sync_playwright() as p:
     scene(pg, "case", case)
 
     def method(tick):
-        click(pg, ".tabs a[data-tab=method]", tick, pause=0.8); scroll_to(pg, top_of(pg, ".tbl") - 150, tick, 1.2); wait(2.0, tick)
+        click(pg, ".tabs a[data-tab=method]", tick, pause=0.8); scroll_to(pg, top_of(pg, ".prose table:nth-of-type(2)") - 150, tick, 1.2); wait(3.0, tick)
         scroll_to(pg, top_of(pg, ".src") - 150, tick, 1.2)
     scene(pg, "method", method)
     scene(pg, "limits", lambda tick: pg.set_content(LIMIT))

@@ -21,7 +21,7 @@
  },
  {
   "id": "gap",
-  "say": "Step two: the nitrous oxide gap. We compare what was bought with a rough estimate of use: ten cases a week, an hour each, two litres a minute. 79 percent never reached a patient. That is 121 tonnes a year leaking from the manifold and pipes."
+  "say": "Step two: the nitrous oxide gap. We compare what was bought with a rough estimate of use: ten cases a week, an hour each, two litres a minute. 79 percent is not accounted for. That is 121 tonnes a year. Check for unrecorded use first, but in studies most of it was leaking from the manifold and pipes."
  },
  {
   "id": "plan",
@@ -29,7 +29,7 @@
  },
  {
   "id": "rank",
-  "say": "The ranking matters most. Here, moving desflurane to sevoflurane saves 240 tonnes and closing the manifold 109. Lowering fresh gas flow saves 31, so it comes third."
+  "say": "The ranking matters most. Here, moving desflurane to sevoflurane saves 240 tonnes and closing the manifold 109, shown as a range because it depends on the use estimate. Lowering fresh gas flow saves 31, so it comes third."
  },
  {
   "id": "sliders",
@@ -41,11 +41,11 @@
  },
  {
   "id": "case",
-  "say": "For teaching, the one case view: the same anaesthetic at the same depth. Desflurane at two litres: 153 kilograms. Sevoflurane: under four."
+  "say": "For teaching, the one case view: the same anaesthetic at the same depth. Desflurane at two litres: up to 153 kilograms. Sevoflurane: under four."
  },
  {
   "id": "method",
-  "say": "Every number has a source: IPCC AR6 global warming potentials, FDA drug labels, and published hospital studies. You can switch GWP sets."
+  "say": "Every number has a source, and the arithmetic reproduces two published measurements: the NoMoreGas study of 18 London hospitals, and a cylinder weighing study from Australia."
  },
  {
   "id": "limits",

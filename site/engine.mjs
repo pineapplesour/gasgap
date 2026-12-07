@@ -133,7 +133,7 @@ export function plan(fp, gap, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
     lostKg = Math.min(kg.n2o, n2oKgFromLitres(gap.lost));
     clinicalKg = kg.n2o - lostKg;
   }
-  step("manifold", "Stop the nitrous oxide leaks",
+  step("manifold", "Close the nitrous oxide leaks",
     "Decommission the N2O manifold and pipeline; use small cylinders at the point of care.",
     () => { kg.n2o -= lostKg * clamp01(L.manifoldFix); });
   step("n2o", "Use less nitrous oxide in theatre",
@@ -153,6 +153,21 @@ export function plan(fp, gap, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
   const end = t();
   return { start, end, saved: start - end, savedShare: start > 0 ? (start - end) / start : 0, steps, lowFlowSaving: f, carKmSaved: carKm((start - end) * 1000) };
 }
+
+/**
+ * How much the leak step depends on the typed clinical N2O estimate: rerun the plan with
+ * clinical use × 0.5 and × 1.5. Returns [low, high] tonnes saved by the leak step.
+ */
+export function leakRange(fp, gapIn, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
+  const vals = [0.5, 1.5].map((f) => {
+    const g = n2oGap({ ...gapIn, flowLmin: num(gapIn.flowLmin) * f });
+    return plan(fp, g.flag ? null : g, levers, gwpSet).steps.find((s) => s.id === "manifold").saved;
+  });
+  return [Math.min(...vals), Math.max(...vals)];
+}
+
+/** Values far above any single hospital: probably a unit mistake. */
+export const LIMITS = { bottles: 20000, n2oLitres: 20000000, casesPerWeek: 2000, minutesPerCase: 1440, flowLmin: 15, fgf: 15 };
 
 /** Share of volatile use removed by a lower maintenance flow (never negative). */
 export const MIN_FGF = 0.5; // below this a circle system cannot reliably replace oxygen uptake; the tool refuses to count it
@@ -189,6 +204,17 @@ export function splitRow(line, delim) {
   return cells;
 }
 
+/** "1,000" written without quotes in a comma CSV splits into "…1" and "000": join them back. */
+function mergeThousands(cells, delim, headerLen) {
+  if (delim !== "," || (headerLen > 0 && cells.length <= headerLen)) return cells;
+  const out = [];
+  for (const c of cells) {
+    if (/^\d{3}$/.test(c) && out.length && /(^|\s)\d{1,3}$/.test(out[out.length - 1])) out[out.length - 1] += c;
+    else out.push(c);
+  }
+  return out;
+}
+
 function toNum(cell, delim) {
   let c = String(cell).trim().replace(/^[$€£₩¥]/, "");
   if (delim === ";" && /^\d+,\d+$/.test(c)) c = c.replace(",", "."); // decimal comma in semicolon CSV
@@ -210,13 +236,13 @@ export function parsePurchases(text) {
   const rows = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const sample = rows.slice(0, 5).join("\n");
   const delim = sample.includes("\t") ? "\t" : sample.includes(";") ? ";" : sample.includes(",") ? "," : null;
-  let qtyCol = -1;
+  let qtyCol = -1, headerLen = 0;
   for (const line of rows) {
-    const cells = splitRow(line, delim);
+    const cells = mergeThousands(splitRow(line, delim), delim, headerLen);
     const low = line.toLowerCase();
     // header row?
     const qi = cells.findIndex((c) => QTY_HEAD.test(c.replace(/[*:]/g, "").trim()));
-    if (qi >= 0 && cells.every((c) => Number.isNaN(toNum(c, delim)))) { qtyCol = qi; out.skipped.push({ line, why: `header: quantity is the "${cells[qi]}" column` }); continue; }
+    if (qi >= 0 && cells.every((c) => Number.isNaN(toNum(c, delim)))) { qtyCol = qi; headerLen = cells.length; out.skipped.push({ line, why: `header: quantity is the "${cells[qi]}" column` }); continue; }
     const agent = detectAgent(low);
     if (agent === "mix") { out.skipped.push({ line, why: "N2O/oxygen mix: enter the N2O share by hand" }); continue; }
     if (!agent) { out.skipped.push({ line, why: "not an anaesthetic gas" }); continue; }
@@ -230,7 +256,7 @@ export function parsePurchases(text) {
       let cands;
       if (delim && cells.length > 1) cands = cells.map((c) => toNum(c, delim)).filter((v) => !Number.isNaN(v));
       else {
-        const rest = low.replace(SIZE_RE, " ").replace(/\b\d{3,}-\d+(-\d+)?\b/g, " ").replace(/(case|pack|box|carton) of \d+/g, " ");
+        const rest = low.replace(/(\d[\d.]*)\s*ml\s*[x×]\s*\d+/g, " ").replace(/\d+\s*[x×]\s*\d[\d.]*\s*ml/g, " ").replace(SIZE_RE, " ").replace(/\b\d{3,}-\d+(-\d+)?\b/g, " ").replace(/(case|pack|box|carton) of \d+/g, " ");
         cands = (rest.match(/-?\d[\d,]*(\.\d+)?/g) || []).map((x) => parseFloat(x.replace(/,/g, "")));
       }
       if (cands.length === 1) qty = cands[0];
@@ -238,8 +264,8 @@ export function parsePurchases(text) {
     }
     if (Number.isNaN(qty)) { out.skipped.push({ line, why }); continue; }
     if (qty < 0) { out.skipped.push({ line, why: "negative quantity (a return?): not counted" }); continue; }
-    const pack = low.match(/(?:case|pack|box|carton) of (\d+)|(\d+)\s*[x×]\s*\d[\d.]*\s*ml/);
-    const per = pack ? parseInt(pack[1] || pack[2], 10) : 1;
+    const pack = low.match(/(?:case|pack|box|carton) of (\d+)|(\d+)\s*[x×]\s*\d[\d.]*\s*ml|\d[\d.]*\s*ml\s*[x×]\s*(\d+)/);
+    const per = pack ? parseInt(pack[1] || pack[2] || pack[3], 10) : 1;
     if (agent === "n2o") {
       const lit = low.match(/(\d[\d,.]*)\s*(l|litres?|liters?)\b/);
       const kgm = low.match(/(\d[\d,.]*)\s*kg\b/);
@@ -251,10 +277,11 @@ export function parsePurchases(text) {
       out.lines.push({ line, agent, qty: qty * per, litres });
     } else {
       const m = low.match(/(\d[\d.]*)\s*(ml|millilit)/);
-      const ml = m ? parseFloat(m[1]) : AGENTS[agent].bottleMl;
+      const lm = !m && low.match(/(\d*\.?\d+)\s*(l|litres?|liters?)\b/);
+      const ml = m ? parseFloat(m[1]) : lm ? parseFloat(lm[1]) * 1000 : AGENTS[agent].bottleMl;
       const bottles = (qty * per * ml) / AGENTS[agent].bottleMl; // stored as standard bottles so sizes add up
       out[agent] += bottles;
-      out.lines.push({ line, agent, qty: qty * per, ml, bottles, sizeGuessed: !m });
+      out.lines.push({ line, agent, qty: qty * per, ml, bottles, sizeGuessed: !m && !lm });
     }
   }
   for (const k of VOLATILES) out[k] = Math.round(out[k] * 100) / 100;

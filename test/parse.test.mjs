@@ -46,6 +46,13 @@ test("packs: 'case of 6' and '6 x 250 mL' multiply", () => {
   assert.equal(parsePurchases("Item\tQty\nUltane 6 x 250 mL\t2").sevoflurane, 12);
 });
 
+test("unquoted thousands in a comma CSV, 'mL x 6' packs, litre-sized liquid", () => {
+  assert.equal(parsePurchases("Item,Qty\nsevoflurane 250 mL,1,000").sevoflurane, 1000);
+  assert.equal(parsePurchases("sevoflurane 250 mL 1,000").sevoflurane, 1000);
+  assert.equal(parsePurchases("Isoflurane 100 mL x 6, 2").isoflurane, 4.8); // 12 × 100 mL = 4.8 × 250 mL
+  assert.equal(parsePurchases("sevo 0.5 L bottle\t10").sevoflurane, 20);
+});
+
 test("ISO standard numbers are not isoflurane", () => {
   const r = parsePurchases("Breathing circuit ISO 13485 certified, 50\nIso 250 mL, 3");
   assert.equal(r.lines.length, 1); assert.equal(r.isoflurane, 3);

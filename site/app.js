@@ -24,9 +24,13 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 // ---------- number helpers ----------
 /** parse a typed number; returns {v, ok}. Empty = 0 and ok. */
 function parse(str) {
-  const s = String(str ?? "").trim().replace(/[,\s_]/g, "");
+  let s = String(str ?? "").trim().replace(/[\s_]/g, "");
   if (s === "") return { v: 0, ok: true, empty: true };
-  if (!/^\d*\.?\d+$|^\d+\.$/.test(s)) return { v: 0, ok: false };
+  if (s.includes(",")) {
+    if (!/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return { v: 0, ok: false, why: "Use a dot for decimals (2.5) and commas only for thousands (1,200)." };
+    s = s.replace(/,/g, "");
+  }
+  if (!/^\d*\.?\d+$|^\d+\.$/.test(s)) return { v: 0, ok: false, why: "Numbers only, for example 250 or 2.5." };
   return { v: parseFloat(s), ok: true };
 }
 const nf = (x, d = 0) => (Number.isFinite(x) ? x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }) : "0");
@@ -38,12 +42,24 @@ function km(k) {
   return `${nf(k, 0)} km of driving in a typical petrol car`;
 }
 
+const LIMIT_OF = { "in-des": "bottles", "in-sevo": "bottles", "in-iso": "bottles", "in-n2o": "n2oLitres", "g-buy": "n2oLitres", "g-cases": "casesPerWeek", "g-min": "minutesPerCase", "g-flow": "flowLmin", "l-cur": "fgf", "l-tgt": "fgf" };
+/** show a message under a field: an error (bad number) or a warning (implausibly large) */
+function fieldMsg(el) {
+  const r = parse(el.value);
+  const lim = E.LIMITS[LIMIT_OF[el.id]];
+  let msg = "", bad = !r.ok;
+  if (!r.ok) msg = r.why;
+  else if (lim && r.v > lim) { msg = `That is far above any single hospital (over ${nf(lim)}). Check the unit.`; bad = true; }
+  el.setAttribute("aria-invalid", bad ? "true" : "false");
+  let m = el.parentElement.querySelector(".fmsg");
+  if (!m) { m = document.createElement("p"); m.className = "hint err fmsg"; m.setAttribute("role", "status"); el.insertAdjacentElement("afterend", m); }
+  m.textContent = msg; m.hidden = !msg;
+}
 function bindNum(id, get, set) {
   const el = $(id);
   el.value = get();
   el.addEventListener("input", () => {
-    const r = parse(el.value);
-    el.setAttribute("aria-invalid", r.ok ? "false" : "true");
+    fieldMsg(el);
     set(el.value);
     save();
     render();
@@ -132,7 +148,8 @@ function renderGap({ gap, buy, fp }) {
   $("gap-note").innerHTML = note;
 }
 
-function renderPlan({ has, pl, gap, L }) {
+function renderPlan(m) {
+  const { has, pl, gap, L } = m;
   $("plan-empty").hidden = has;
   $("plan-out").hidden = !has;
   for (const [k, id] of [["manifold", "o-manifold"], ["n2o", "o-n2o"], ["des", "o-des"]]) $(id).textContent = `${S.l[k]}%`;
@@ -151,6 +168,10 @@ function renderPlan({ has, pl, gap, L }) {
   $("plan-steps").innerHTML = sorted
     .map((s, i) => {
       let d = s.detail;
+      if (s.id === "manifold" && gap && !gap.flag && s.saved > 0.005) {
+        const [lo, hi] = E.leakRange(m.fp, m.gin, m.L, S.gwp);
+        d += ` Depends on your clinical N₂O estimate: ${t1(hi)} t if real use is half what you typed, ${t1(lo)} t if it is 50% more. Check for unrecorded use first.`;
+      }
       if (s.id === "manifold" && !gap) d = "Fill in step 2 to count the leaks.";
       if (s.id === "manifold" && gap && gap.flag) d = "Step 2 needs checking: clinical use is more than purchases.";
       return `<li class="${s.saved < 0.005 ? "zero" : ""}"><span class="n">${i + 1}</span><span class="t">${s.title}</span>
@@ -171,7 +192,7 @@ function renderCase() {
   $("o-cfgf").textContent = `${nf(fgf, 1)} L/min`;
   $("o-cmac").textContent = `${nf(mac, 1)} MAC`;
   $("c-dial").textContent = `${a.name} at ${nf(dial, 1)}% on the vaporiser (MAC at age 40: ${a.mac40}%).`;
-  $("c-lbl").textContent = `${a.name}, ${nf(min, 0)} minutes, emitted`;
+  $("c-lbl").textContent = `${a.name}, ${nf(min, 0)} minutes, emitted (upper estimate)`;
   $("c-kg").textContent = nf(r.kgCO2e, r.kgCO2e < 10 ? 1 : 0);
   $("c-car").textContent = `About the same as ${nf(r.carKm, 0)} km of driving.`;
   const worst = E.caseEmission({ agent: "desflurane", fgf: 6, dial: 1.5 * 6.6, minutes: min, gwpSet: S.gwp }).carKm || 1;
@@ -183,7 +204,7 @@ function renderCase() {
   $("c-cmp").innerHTML = opts
     .map((o) => `<li class="${o.r.kgCO2e === lo ? "lowest" : ""}"><span>${o.label}</span><b>${nf(o.r.kgCO2e, o.r.kgCO2e < 10 ? 1 : 0)} kg</b></li>`)
     .join("");
-  $("c-liq").textContent = `This case uses about ${nf(r.liquidMl, 0)} mL of liquid ${a.name.toLowerCase()}. *At lower flow the vaporiser is set 20% higher to keep the same depth (an assumption).`;
+  $("c-liq").textContent = `This case uses about ${nf(r.liquidMl, 0)} mL of liquid ${a.name.toLowerCase()}. Upper estimate: it counts all vapour delivered as emitted; early uptake by the patient makes the real figure a little lower. *At lower flow the vaporiser is set 20% higher to keep the same depth (an assumption).`;
   $("c-label").hidden = !(caseAgent === "sevoflurane" && fgf < 1);
   S.c = { agent: caseAgent, fgf, mac, min };
   save();
@@ -251,7 +272,7 @@ function fillInputs() {
   for (const k of ["manifold", "n2o", "des"]) $("l-" + k).value = S.l[k];
   $("l-cur").value = S.l.cur; $("l-tgt").value = S.l.tgt; $("l-rise").value = S.l.rise; $("l-maint").value = S.l.maint;
   $("gwp").value = S.gwp;
-  document.querySelectorAll("input[inputmode]").forEach((el) => el.setAttribute("aria-invalid", parse(el.value).ok ? "false" : "true"));
+  document.querySelectorAll("input[inputmode]").forEach(fieldMsg);
 }
 
 function init() {

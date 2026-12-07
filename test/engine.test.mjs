@@ -93,6 +93,13 @@ test("desflurane-free sample: the N2O manifold becomes the biggest lever", () =>
   assert.equal(top.id, "manifold");
 });
 
+test("leak range brackets the point estimate", () => {
+  const fp = E.purchaseFootprint(E.SAMPLE.purchases);
+  const [lo, hi] = E.leakRange(fp, E.SAMPLE.gap);
+  const mid = E.plan(fp, E.n2oGap(E.SAMPLE.gap)).steps.find((s) => s.id === "manifold").saved;
+  assert.ok(lo < mid && mid < hi, `${lo} ${mid} ${hi}`);
+});
+
 test("sample hospital numbers shown in the demo", () => {
   const fp = E.purchaseFootprint(E.SAMPLE.purchases);
   near(fp.total, 483.4, 0.1, "footprint");
