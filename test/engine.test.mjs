@@ -58,7 +58,7 @@ test("gap flags impossible inputs", () => {
 test("plan never saves more than the footprint and never double counts", () => {
   const fp = E.purchaseFootprint(E.SAMPLE.purchases);
   const gap = E.n2oGap(E.SAMPLE.gap);
-  const all = E.plan(fp, gap, { manifoldFix: 1, n2oClinicalCut: 1, desSwitch: 1, currentFgf: 6, targetFgf: 0.3, dialRise: 0, maintenanceShare: 1 });
+  const all = E.plan(fp, gap, { manifoldFix: 1, n2oClinicalCut: 1, desSwitch: 1, currentFgf: 6, targetFgf: 0.5, dialRise: 0, maintenanceShare: 1 });
   assert.ok(all.end >= 0 && all.saved <= all.start + 1e-9);
   near(all.steps.reduce((s, x) => s + x.saved, 0), all.saved, 1e-9, "steps add up");
   const none = E.plan(fp, gap, { manifoldFix: 0, n2oClinicalCut: 0, desSwitch: 0, currentFgf: 2, targetFgf: 2 });
@@ -111,9 +111,17 @@ test("desflurane step range: lower bound when desflurane already ran at half the
   assert.ok(lo < hi && lo > 0.9 * hi, `${lo} ${hi}`); // GWP gap dominates: still >90% of the saving
 });
 
+test("each step also reports what it saves alone; alone ≥ sequential for the later steps", () => {
+  const fp = E.purchaseFootprint(E.SAMPLE.purchases);
+  const p = E.plan(fp, E.n2oGap(E.SAMPLE.gap));
+  for (const s of p.steps) assert.ok(s.alone >= s.saved - 1e-9, s.id);
+  const flow = p.steps.find((s) => s.id === "flow");
+  assert.ok(flow.alone > 3 * flow.saved, "lower flow alone is much bigger than after the desflurane switch");
+});
+
 test("sample hospital numbers shown in the demo", () => {
   const fp = E.purchaseFootprint(E.SAMPLE.purchases);
   near(fp.total, 483.4, 0.1, "footprint");
   const p = E.plan(fp, E.n2oGap(E.SAMPLE.gap));
-  near(p.saved, 387.7, 0.2, "plan");
+  near(p.saved, 395.8, 0.2, "plan");
 });

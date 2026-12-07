@@ -5,11 +5,11 @@
  },
  {
   "id": "why",
-  "say": "Anaesthetic gases are greenhouse gases that are barely metabolised, so almost everything a hospital buys ends up in the air. One hour of desflurane at two litres a minute emits about 150 kilograms of CO2 equivalent."
+  "say": "One Australian hospital weighed its nitrous oxide cylinders for 18 days. 83 percent leaked before reaching a patient: about 100 tonnes of CO2 equivalent a year, like driving 400,000 kilometres. And anaesthetic gases are barely metabolised, so almost everything a hospital buys ends up in the air."
  },
  {
   "id": "sample",
-  "say": "Step one: footprint. I load a sample hospital. It is made up, but its nitrous oxide purchase is the median of 18 London hospitals in the NoMoreGas study."
+  "say": "Step one: footprint. I load a sample hospital. It is made up, but its nitrous oxide numbers are close to the median of 18 London hospitals in the NoMoreGas study."
  },
  {
   "id": "footprint",
@@ -21,15 +21,19 @@
  },
  {
   "id": "gap",
-  "say": "Step two: the nitrous oxide gap. We compare what was bought with a rough estimate of use: ten cases a week, an hour each, two litres a minute. 79 percent is not accounted for. That is 121 tonnes a year. Check for unrecorded use first, but in studies most of it was leaking from the manifold and pipes."
+  "say": "Step two: the nitrous oxide gap. We compare what was bought with a rough estimate of use: six cases a week, an hour each, two litres a minute. 88 percent is not accounted for: 133 tonnes a year. Check for unrecorded use first, but in studies most of it was leaking from the manifold and pipes."
+ },
+ {
+  "id": "published",
+  "say": "If you measured your clinical use, type it in. This button loads the real published hospital: GasGap gives 83 percent and 99 tonnes a year, matching the paper."
  },
  {
   "id": "plan",
-  "say": "Step three: the plan. Four changes hospitals have already made, applied one after another so nothing is counted twice. Together they cut 388 tonnes a year, 80 percent."
+  "say": "Step three: the plan. Four changes hospitals have already made. Together, applied one after another so nothing is counted twice, they cut 396 tonnes a year, 82 percent."
  },
  {
   "id": "rank",
-  "say": "The ranking matters most. Here, moving desflurane to sevoflurane saves 240 tonnes and closing the manifold 109, shown as a range because it depends on the use estimate. Lowering fresh gas flow saves 31, so it comes third."
+  "say": "Each change is ranked by what it saves on its own. Moving desflurane to sevoflurane: 240 tonnes. Closing the manifold: 120, shown as a range because it depends on the use estimate. Lowering flow: 113 alone, but only 31 after the switch."
  },
  {
   "id": "sliders",

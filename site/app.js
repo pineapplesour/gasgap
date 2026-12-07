@@ -42,13 +42,14 @@ function km(k) {
   return `${nf(k, 0)} km of driving in a typical petrol car`;
 }
 
-const LIMIT_OF = { "c-min": "minutesPerCase", "g-used": "n2oLitres", "in-des": "bottles", "in-sevo": "bottles", "in-iso": "bottles", "in-n2o": "n2oLitres", "g-buy": "n2oLitres", "g-cases": "casesPerWeek", "g-min": "minutesPerCase", "g-flow": "flowLmin", "l-cur": "fgf", "l-tgt": "fgf" };
+const LIMIT_OF = { "l-rise": "rise", "l-maint": "pct", "c-min": "minutesPerCase", "g-used": "n2oLitres", "in-des": "bottles", "in-sevo": "bottles", "in-iso": "bottles", "in-n2o": "n2oLitres", "g-buy": "n2oLitres", "g-cases": "casesPerWeek", "g-min": "minutesPerCase", "g-flow": "flowLmin", "l-cur": "fgf", "l-tgt": "fgf" };
 /** show a message under a field: an error (bad number) or a warning (implausibly large) */
 function fieldMsg(el) {
   const r = parse(el.value);
   const lim = E.LIMITS[LIMIT_OF[el.id]];
   let msg = "", bad = !r.ok;
   if (!r.ok) msg = r.why;
+  else if (lim && r.v > lim && (el.id === "l-rise" || el.id === "l-maint")) { msg = `Enter 0 to ${lim}%.`; bad = true; }
   else if (lim && r.v > lim) { msg = `That is far above any single hospital (over ${nf(lim)}). Check the unit.`; bad = true; }
   el.setAttribute("aria-invalid", bad ? "true" : "false");
   let m = el.parentElement.querySelector(".fmsg");
@@ -72,11 +73,12 @@ function model() {
   const has = p.desflurane + p.sevoflurane + p.isoflurane + p.n2oLitres > 0;
   const fp = E.purchaseFootprint(p, S.gwp);
   const buy = S.g.buyTouched ? parse(S.g.buy).v : p.n2oLitres;
-  const measured = String(S.g.used || "").trim() !== "" && parse(S.g.used).ok;
+  const measured = String(S.g.used || "").trim() !== "" && parse(S.g.used).ok && parse(S.g.used).v > 0;
+  const measuredZero = String(S.g.used || "").trim() !== "" && parse(S.g.used).ok && parse(S.g.used).v === 0;
   const gin = { purchasedLitres: buy, casesPerWeek: parse(S.g.cases).v, minutesPerCase: parse(S.g.min).v, flowLmin: parse(S.g.flow).v, measuredLitres: measured ? parse(S.g.used).v : null };
   const estOk = gin.casesPerWeek > 0 && gin.minutesPerCase > 0 && gin.flowLmin > 0;
-  const gapReady = buy > 0 && (measured || estOk);
-  const gapWhy = buy <= 0 ? "" : (S.g.cases !== "" && S.g.min !== "" && S.g.flow !== "" && !estOk) ? "Enter a clinical-use estimate above zero, or the litres you measured. A zero would count every litre bought as unaccounted for." : "";
+  const gapReady = buy > 0 && !measuredZero && (measured || estOk);
+  const gapWhy = buy <= 0 ? "" : measuredZero ? "A measured use of 0 L would count every litre as lost. Enter the litres you measured, or clear the field." : (S.g.cases !== "" && S.g.min !== "" && S.g.flow !== "" && !estOk) ? "Enter a clinical-use estimate above zero, or the litres you measured. A zero would count every litre bought as unaccounted for." : "";
   const gap = gapReady ? E.n2oGap(gin) : null;
   const L = {
     manifoldFix: S.l.manifold / 100, n2oClinicalCut: S.l.n2o / 100, desSwitch: S.l.des / 100,
@@ -167,8 +169,8 @@ function renderPlan(m) {
   if (!has) return;
   $("plan-saved").textContent = t1(pl.saved);
   $("plan-sub").textContent = `${pct(pl.savedShare)} of ${t1(pl.start)} t, about ${km(pl.carKmSaved)}, every year.`;
-  const sorted = [...pl.steps].sort((a, b) => b.saved - a.saved);
-  const max = Math.max(...sorted.map((s) => s.saved), 1e-9);
+  const sorted = [...pl.steps].sort((a, b) => b.alone - a.alone || b.saved - a.saved);
+  const max = Math.max(...sorted.map((s) => s.alone), 1e-9);
   $("plan-steps").innerHTML = sorted
     .map((s, i) => {
       let d = s.detail;
@@ -183,9 +185,11 @@ function renderPlan(m) {
         d += ` If your desflurane already runs at half the flow sevoflurane would need: ${t1(lo)} t.`;
       }
       if (s.id === "manifold" && gap && gap.flag) d = "Step 2 needs checking: clinical use is more than purchases.";
-      return `<li class="${s.saved < 0.005 ? "zero" : ""}"><span class="n">${i + 1}</span><span class="t">${s.title}</span>
-        <span class="v">−${t1(s.saved)} t<small>${pct(s.share)}</small></span><span class="d">${d}</span>
-        <span class="mini"><i data-w="${(100 * s.saved) / max}%"></i></span></li>`;
+      if (s.id === "flow" && s.alone < 0.005 && m.L.targetFgf >= E.MIN_FGF && m.L.targetFgf < m.L.currentFgf) d = "With this vaporiser rise, the lower flow saves nothing.";
+      const both = Math.abs(s.alone - s.saved) > 0.05 ? ` Alone it would save ${t1(s.alone)} t; after the changes above it saves ${t1(s.saved)} t.` : "";
+      return `<li class="${s.alone < 0.005 ? "zero" : ""}"><span class="n">${i + 1}</span><span class="t">${s.title}</span>
+        <span class="v">−${t1(s.alone)} t<small>alone</small></span><span class="d">${d}${both}</span>
+        <span class="mini"><i data-w="${(100 * s.alone) / max}%"></i></span></li>`;
     })
     .join("");
   fixInlineStyles($("plan-steps"));
@@ -227,14 +231,14 @@ function report(pl, gap) {
   const gw = E.GWP_SETS[S.gwp].label;
   const rows = m.fp.rows.filter((r) => r.amount > 0);
   const gapLine = gap && !gap.flag ? `${nf(gap.purchased)} L bought, about ${nf(gap.clinical)} L used clinically: ${pct(gap.lossShare)} (${t1(gap.lostT)} t CO2e) not accounted for by clinical use.` : "Not assessed.";
-  const steps = [...pl.steps].sort((a, b) => b.saved - a.saved);
+  const steps = [...pl.steps].sort((a, b) => b.alone - a.alone || b.saved - a.saved);
   lastText = [
     `GasGap report (${date})`,
     `Annual footprint from purchases: ${t1(pl.start)} t CO2e (${gw}).`,
     ...rows.map((r) => `- ${r.name}: ${nf(r.amount)} ${r.unit}, ${nf(r.kg, 1)} kg, ${t1(r.tCO2e)} t CO2e (${pct(r.share)})`),
     `Nitrous oxide gap: ${gapLine}`,
     `Plan: cut ${t1(pl.saved)} t CO2e a year (${pct(pl.savedShare)}).`,
-    ...steps.map((s, i) => `${i + 1}. ${s.title}: -${t1(s.saved)} t (${pct(s.share)})`),
+    ...steps.map((s, i) => `${i + 1}. ${s.title}: -${t1(s.alone)} t alone, -${t1(s.saved)} t in this plan`),
     `Assumptions: leaks removed ${S.l.manifold}%, clinical N2O replaced ${S.l.n2o}%, desflurane moved ${S.l.des}%, flow ${nf(m.L.currentFgf, 1)} -> ${nf(m.L.targetFgf, 1)} L/min, vaporiser +${S.l.rise}%, maintenance share ${S.l.maint}%.`,
     `Not clinical advice. Method and sources: GasGap, Method page.`,
   ].join("\n");
@@ -246,8 +250,8 @@ function report(pl, gap) {
     ${rows.map((r) => `<tr><td>${r.name}</td><td class="r">${nf(r.amount)} ${r.unit}</td><td class="r">${nf(r.kg, 1)}</td><td class="r">${t1(r.tCO2e)}</td><td class="r">${pct(r.share)}</td></tr>`).join("")}</table>
     <h2>Nitrous oxide gap</h2><p>${esc(gapLine)}</p>
     <h2>Plan: −${t1(pl.saved)} t CO₂e a year (${pct(pl.savedShare)})</h2>
-    <table><tr><th>#</th><th>Change</th><th class="r">Saves t CO₂e</th></tr>
-    ${steps.map((s, i) => `<tr><td>${i + 1}</td><td>${s.title}<br><span class="small">${esc(s.detail)}</span></td><td class="r">${t1(s.saved)} (${pct(s.share)})</td></tr>`).join("")}</table>
+    <table><tr><th>#</th><th>Change</th><th class="r">Alone, t CO₂e</th><th class="r">In this plan</th></tr>
+    ${steps.map((s, i) => `<tr><td>${i + 1}</td><td>${s.title}<br><span class="small">${esc(s.detail)}</span></td><td class="r">${t1(s.alone)}</td><td class="r">${t1(s.saved)}</td></tr>`).join("")}</table>
     <p class="small">${esc(lastText.split("\n").slice(-2, -1)[0])}</p>
     <p class="small">Not clinical advice: agent and flow remain the anaesthetist's decision for each patient.</p>`;
 }

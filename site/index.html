@@ -60,7 +60,7 @@
     <div class="card result" aria-live="polite">
       <div id="fp-empty" class="empty">
         <p class="big-q">Enter purchases, or try the sample hospital.</p>
-        <p class="hint">The sample is made up. Its nitrous oxide purchase is the median of 18 London hospitals in the NoMoreGas study (304,200 L a year).</p>
+        <p class="hint">The sample is made up. Its nitrous oxide purchase (304,200 L a year) and clinical use (about 37,000 L) are close to the median site in the NoMoreGas study of 18 London hospitals.</p>
       </div>
       <div id="fp-out" hidden>
         <p class="kpi-lbl">Emitted each year</p>
@@ -115,7 +115,7 @@
   <div class="intro">
     <p class="eyebrow">Step 3 of 3 · Plan</p>
     <h1 id="h-plan">Which change cuts the most?</h1>
-    <p class="lead">Four changes that hospitals have already made, applied one after another to your numbers so savings are never counted twice. Move a slider to match what your department can do.</p>
+    <p class="lead">Four changes that hospitals have already made, ranked by what each would save on its own. The total applies them one after another, so nothing is counted twice. Move a slider to match what your department can do.</p>
   </div>
   <div class="grid plan-grid">
     <div class="card result" aria-live="polite">
@@ -203,8 +203,9 @@
     <ul>
       <li>Liquid agent: kg = bottles × bottle mL × density ÷ 1000. CO₂e = kg × GWP.</li>
       <li>Nitrous oxide: kg = litres ÷ 24.05 L/mol × 44.013 g/mol ÷ 1000 (gas at 20 °C, 1 atm). CO₂e = kg × 273.</li>
-      <li>One case: vapour litres = fresh gas flow × c ÷ (1 − c) × minutes, where c is the vaporiser setting. Grams = vapour litres ÷ 24.05 × molar mass. It agrees within about 15% with the classroom rule of thumb "mL of liquid per hour ≈ 3 × flow × %".</li>
-      <li>N₂O gap: bought − (cases a week × 52 × minutes × flow). The same comparison as NoMoreGas.</li>
+      <li>One case: vapour litres = fresh gas flow × c ÷ (1 − c) × minutes, where c is the vaporiser setting and the fresh gas flow is the flowmeter setting (the vaporiser adds its vapour on top). Grams = vapour litres ÷ 24.05 × molar mass. It agrees within about 15% with the classroom rule of thumb "mL of liquid per hour ≈ 3 × flow × %".</li>
+      <li>N₂O gap: bought − (cases a week × 52 × minutes × flow), or bought − measured litres. The same comparison as NoMoreGas.</li>
+      <li>Plan: each change is ranked by its saving on its own. The headline total applies the changes in a fixed order (leaks, clinical N₂O, agent, flow) so savings are never double counted; a change applied later shows a smaller share in the total.</li>
       <li>Desflurane to sevoflurane: equal fraction of MAC at age 40 (6.6% and 1.8%) at the same flow, so 1 kg of desflurane becomes 0.309 kg of sevoflurane.</li>
       <li>Lower flow: saving = share in maintenance × (1 − target ÷ current × (1 + rise in vaporiser setting)).</li>
       <li>Car equivalent: 400 g CO₂ per mile for a typical US passenger car (US EPA, 2023) = 249 g per km.</li>

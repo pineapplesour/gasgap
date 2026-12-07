@@ -98,7 +98,9 @@ CARD = """<html><body style="margin:0;height:100vh;display:flex;align-items:cent
 TITLE = CARD % """<div style="font-size:26px;font-weight:700;color:#03b26c;margin-bottom:24px">GasGap</div>
 <div style="font-size:58px;font-weight:800;line-height:1.15;letter-spacing:-.03em">Anaesthetic gases warm the planet.<br><span style="color:#03b26c">Find them. Close the gap.</span></div>
 <div style="font-size:22px;color:#6b7684;margin-top:26px">From the purchase records a hospital already has. Runs in your browser.</div>"""
-WHY = CARD % """<div style="font-size:40px;font-weight:800;letter-spacing:-.02em;margin-bottom:26px">Almost all of it ends up in the air</div>
+WHY = CARD % """<div style="font-size:24px;color:#6b7684;margin-bottom:8px">One hospital, 18 days of weighing nitrous oxide cylinders (Gaff et al. 2024)</div>
+<div style="font-size:48px;font-weight:800;letter-spacing:-.02em;margin-bottom:30px"><span style="color:#f04452">83.5%</span> leaked before reaching a patient<br><span style="font-size:30px;color:#4e5968">about 101 t CO&#8322;e a year, like driving 400,000 km</span></div>
+<div style="font-size:26px;font-weight:700;margin-bottom:14px">And almost all anaesthetic vapour ends up in the air</div>
 <table style="font-size:25px;border-collapse:collapse;width:100%;background:#f2f4f6;border-radius:18px">
 <tr style="color:#6b7684;font-size:19px"><td style="padding:14px 24px">1 hour, 2 L/min, 1 MAC</td><td>kg CO&#8322;e</td><td>like driving</td></tr>
 <tr style="border-top:1px solid #e5e8eb"><td style="padding:14px 24px">Desflurane</td><td style="font-weight:800;color:#f04452">153</td><td>617 km</td></tr>
@@ -163,12 +165,18 @@ with sync_playwright() as p:
         move(pg, "#g-cases", tick); wait(1.2, tick); move(pg, ".tank", tick); wait(1.5, tick); move(pg, "#gap-t", tick)
     scene(pg, "gap", gap)
 
+    def published(tick):
+        scroll_to(pg, top_of(pg, "#g-used") - 250, tick, 0.8); move(pg, "#g-used", tick); wait(1.0, tick)
+        click(pg, "#btn-published", tick, pause=1.0); scroll_to(pg, 0, tick, 0.6); move(pg, "#gap-t", tick)
+    scene(pg, "published", published)
+
     def plan(tick):
+        pg.evaluate("() => { document.getElementById('btn-sample').click(); }")
         click(pg, ".tabs a[data-tab=plan]", tick, pause=1.0); move(pg, "#plan-saved", tick)
     scene(pg, "plan", plan)
 
     def rank(tick):
-        move(pg, "#plan-steps li:nth-child(1)", tick); wait(1.8, tick); move(pg, "#plan-steps li:nth-child(2)", tick); wait(1.8, tick); move(pg, "#plan-steps li:nth-child(3)", tick)
+        move(pg, "#plan-steps li:nth-child(1)", tick); wait(2.2, tick); move(pg, "#plan-steps li:nth-child(2) .d", tick); wait(2.5, tick); move(pg, "#plan-steps li:nth-child(3) .d", tick)
     scene(pg, "rank", rank)
 
     def sliders(tick):

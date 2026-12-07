@@ -153,6 +153,17 @@ export function plan(fp, gap, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
     `Maintenance flow ${fmt(L.currentFgf)} → ${fmt(L.targetFgf)} L/min, vaporiser ${Math.round(num(L.dialRise) * 100)}% higher.`,
     () => { VOLATILES.forEach((k) => (kg[k] *= 1 - f)); });
   const end = t();
+  if (!L._noAlone) {
+    const off = { manifoldFix: 0, n2oClinicalCut: 0, desSwitch: 0, targetFgf: L.currentFgf, _noAlone: true };
+    const only = {
+      manifold: { manifoldFix: L.manifoldFix }, n2o: { n2oClinicalCut: L.n2oClinicalCut },
+      des: { desSwitch: L.desSwitch, desFlowRatio: L.desFlowRatio }, flow: { targetFgf: L.targetFgf },
+    };
+    for (const st of steps) {
+      const p = plan(fp, gap, { ...L, ...off, ...only[st.id] }, gwpSet);
+      st.alone = p.saved;
+    }
+  }
   return { start, end, saved: start - end, savedShare: start > 0 ? (start - end) / start : 0, steps, lowFlowSaving: f, carKmSaved: carKm((start - end) * 1000) };
 }
 
@@ -177,7 +188,7 @@ export function desRange(fp, gap, levers = DEFAULT_LEVERS, gwpSet = "ar6_100") {
 }
 
 /** Values far above any single hospital: probably a unit mistake. */
-export const LIMITS = { bottles: 20000, n2oLitres: 20000000, casesPerWeek: 2000, minutesPerCase: 1440, flowLmin: 15, fgf: 15 };
+export const LIMITS = { pct: 100, rise: 200, bottles: 20000, n2oLitres: 20000000, casesPerWeek: 2000, minutesPerCase: 1440, flowLmin: 15, fgf: 15 };
 
 /** Share of volatile use removed by a lower maintenance flow (never negative). */
 export const MIN_FGF = 0.5; // below this a circle system cannot reliably replace oxygen uptake; the tool refuses to count it
@@ -227,6 +238,7 @@ function mergeThousands(cells, delim, headerLen) {
 
 function toNum(cell, delim) {
   let c = String(cell).trim().replace(/^[$€£₩¥]/, "");
+  if (delim === ";" && /^\d{1,3}(\.\d{3})+$/.test(c)) c = c.replace(/\./g, ""); // 1.000 = one thousand in semicolon CSV
   if (delim === ";" && /^\d+,\d+$/.test(c)) c = c.replace(",", "."); // decimal comma in semicolon CSV
   c = c.replace(/(?<=\d)[,\s](?=\d{3}\b)/g, ""); // thousands separators
   return /^-?\d+(\.\d+)?$/.test(c) ? parseFloat(c) : NaN;
@@ -302,7 +314,8 @@ export function parsePurchases(text) {
 export const SAMPLE = {
   // A made-up mid-size hospital. The N2O purchase is the median site in NoMoreGas (304,200 L/yr).
   purchases: { desflurane: 300, sevoflurane: 720, isoflurane: 24, n2oLitres: 304200 },
-  gap: { purchasedLitres: 304200, casesPerWeek: 10, minutesPerCase: 60, flowLmin: 2 },
+  // clinical use 6 × 52 × 60 min × 2 L/min = 37,440 L a year, close to the NoMoreGas median site (36,573 L)
+  gap: { purchasedLitres: 304200, casesPerWeek: 6, minutesPerCase: 60, flowLmin: 2 },
   csv: [
     "Item,Description,Qty,Unit price",
     '10019-644-64,SUPRANE (desflurane) 240 mL bottle,300,"1,035.00"',

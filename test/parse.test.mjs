@@ -39,6 +39,7 @@ test("Qty column found in any position, quoted thousands, semicolon CSV with dec
   assert.equal(parsePurchases('Qty,Item\n"1,200",Suprane 240 mL').desflurane, 1200);
   assert.equal(parsePurchases("Artikel;Menge\nSevofluran 250 ml;12,5").sevoflurane, 12.5); // German spelling and header
   assert.equal(parsePurchases("Item;Quantity\nSevoflurane 250 ml;12,5").sevoflurane, 12.5);
+  assert.equal(parsePurchases("Artikel;Menge\nSevofluran 250 ml;1.000").sevoflurane, 1000);
 });
 
 test("packs: 'case of 6' and '6 x 250 mL' multiply", () => {

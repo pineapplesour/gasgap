@@ -31,13 +31,13 @@ Everything runs in the browser. No account, no server, no patient data: purchase
 | Nitrous oxide | 304,200 L (median NoMoreGas site) | 152.0 |
 | **Total** | | **483.4** |
 
-With 10 N₂O cases a week × 60 min × 2 L/min, 79% of the N₂O is not accounted for by clinical use (120.8 t). The default plan (90% of leaks fixed, 25% of clinical N₂O replaced, 90% of desflurane moved, 2 → 1 L/min) cuts **387.7 t CO₂e a year (80%)**. This is a scenario, not a measurement (for comparison, a 2026 systematic review found reductions of 22-90% in the 16 studies reporting emissions, with very uncertain evidence). Biggest single step: desflurane to sevoflurane (240 t), then the N₂O leaks (109 t).
+With 6 N₂O cases a week × 60 min × 2 L/min (37,440 L a year, close to the NoMoreGas median site's 36,573 L), 88% of the N₂O is not accounted for by clinical use (133.3 t). The default plan (90% of the gap removed, 25% of clinical N₂O replaced, 90% of desflurane moved, 2 → 1 L/min) cuts **395.8 t CO₂e a year (82%)**. This is a scenario, not a measurement (for comparison, a 2026 systematic review found reductions of 22-90% in the 16 studies reporting emissions, with very uncertain evidence). Ranked by saving on its own: desflurane to sevoflurane (240.2 t), the N₂O manifold (119.9 t), lower flow (112.7 t alone, 31.0 t after the switch), less clinical N₂O (4.7 t).
 
-Without desflurane (restricted in the EU from 2026, phased out across NHS England), the same hospital emits 210.2 t and the plan cuts 136.3 t (65%); the N₂O manifold becomes the largest step (108.7 t).
+Without desflurane (restricted in the EU from 2026, phased out across NHS England), the same hospital emits 210.2 t and the plan cuts 144.4 t (69%); the N₂O manifold is the largest step (119.9 t).
 
 ## From the tool to real tonnes
 
-Export last year's purchases → paste → if the N₂O gap is large, check unrecorded use and confirm with a five-day measurement or cylinder weighing → take the one-page report to the decision → paste next year's purchases to confirm. Measured clinical use (five-day count or cylinder weighing) can be typed in place of the estimate, and a button loads the published Gaff et al. 2024 hospital (236,966 L bought, 39,177 L used a year → 83%, 98.8 t). The leak saving is shown as a range (sample: 95-123 t if real clinical use is 50% higher or lower than typed). Across the 18 NoMoreGas hospitals, N₂O bought but not used was 5,311,852 L a year, about 2,650 t CO₂e (≈147 t per hospital). Not yet used by a real green team.
+Export last year's purchases → paste → if the N₂O gap is large, check unrecorded use and confirm with a five-day measurement or cylinder weighing → take the one-page report to the decision → paste next year's purchases to confirm. Measured clinical use (five-day count or cylinder weighing) can be typed in place of the estimate, and a button loads the published Gaff et al. 2024 hospital (236,966 L bought, 39,177 L used a year → 83%, 98.8 t). The leak saving is shown as a range (sample: 112-128 t if real clinical use is 50% higher or lower than typed). Across the 18 NoMoreGas hospitals, N₂O bought but not used was 5,311,852 L a year, about 2,650 t CO₂e (≈147 t per hospital, an upper bound for the leak share). Not yet used by a real green team.
 
 ## Checks against published measurements (automated tests)
 
@@ -68,7 +68,7 @@ Global warming potentials can be switched between IPCC AR6 100-year (default), A
 
 ```
 python3 tools/serve.py 8080      # serves site/ with the same headers as production
-npm test                         # node --test: 29 unit tests (physics, sources, parser, plan)
+npm test                         # node --test: 30 unit tests (physics, sources, parser, plan)
 python e2e/smoke.py http://127.0.0.1:8080 shots   # Playwright, desktop + phone
 ```
 
