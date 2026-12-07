@@ -92,6 +92,15 @@ function model() {
 const COLORS = { desflurane: "#f04452", sevoflurane: "#3182f6", isoflurane: "#8b95a1", n2o: "#fe9800" };
 function render() {
   const m = model();
+  // never show a big number computed from a value we just warned about
+  for (const [scr, out] of [["footprint", "fp-out"], ["gap", "gap-out"], ["plan", "plan-out"]]) {
+    const bad = [...document.querySelectorAll("#footprint input[aria-invalid=true]" + (scr !== "footprint" ? `, #gap input[aria-invalid=true]` : "") + (scr === "plan" ? ", #plan input[aria-invalid=true]" : ""))];
+    $(out).classList.toggle("stale", bad.length > 0);
+    let b = $(out).querySelector(".stale-msg");
+    if (!b) { b = document.createElement("p"); b.className = "stale-msg"; b.setAttribute("role", "alert"); $(out).prepend(b); }
+    b.textContent = bad.length ? `Check the highlighted ${bad.length > 1 ? "fields" : "field"} first: this result uses a value that looks wrong.` : "";
+    b.hidden = !bad.length;
+  }
   renderFootprint(m);
   renderGap(m);
   renderPlan(m);
@@ -163,8 +172,10 @@ function renderPlan(m) {
   const low = L.targetFgf > 0 && L.targetFgf < E.MIN_FGF, zero = S.l.tgt !== "" && L.targetFgf === 0;
   if (low || zero) $("l-tgt").setAttribute("aria-invalid", "true");
   $("fgf-hint").className = "hint" + (low || zero || (L.targetFgf < 1 && L.targetFgf >= E.MIN_FGF) ? " err" : "");
+  const notLower = !low && !zero && S.l.tgt !== "" && L.currentFgf > 0 && L.targetFgf >= L.currentFgf;
   $("fgf-hint").textContent = low || zero
     ? "Targets below 0.5 L/min are not counted: the flow must at least replace the oxygen the patient uses."
+    : notLower ? "The target is not lower than now, so no saving is counted for this step."
     : "Lowest counted: 0.5 L/min. US sevoflurane label: flows below 1 L/min are not recommended, and at 1 to under 2 L/min exposure should not exceed 2 MAC-hours.";
   if (!has) return;
   $("plan-saved").textContent = t1(pl.saved);
@@ -312,7 +323,7 @@ function init() {
   $("mode-paste").addEventListener("click", () => setMode("paste"));
   $("btn-parse").addEventListener("click", () => {
     const r = E.parsePurchases($("in-csv").value);
-    const rows = r.lines.map((l) => `<tr><td>${esc(l.line)}</td><td><span class="tag ok">${l.agent === "n2o" ? "N₂O" : E.AGENTS[l.agent].name}</span></td><td>${l.agent === "n2o" ? nf(l.litres) + " L" : nf(l.qty) + " × " + l.ml + " mL" + (l.sizeGuessed ? " (size assumed)" : "") + (l.abbrev ? " (abbreviation: check)" : "")}</td></tr>`)
+    const rows = r.lines.map((l) => `<tr><td>${esc(l.line)}</td><td><span class="tag ok">${l.agent === "n2o" ? "N₂O" : E.AGENTS[l.agent].name}</span></td><td>${l.agent === "n2o" ? nf(l.litres) + " L" : nf(l.qty) + " × " + l.ml + " mL" + (l.sizeGuessed ? " (size assumed)" : "") + (l.abbrev ? " (abbreviation: check)" : "") + (l.sepCheck ? " (is 1.000 one or a thousand? check)" : "")}</td></tr>`)
       .concat(r.skipped.map((s) => `<tr class="skip"><td>${esc(s.line)}</td><td><span class="tag">skipped</span></td><td>${esc(s.why)}</td></tr>`));
     $("parse-out").innerHTML = r.lines.length
       ? `<p class="hint">Read ${r.lines.length} line${r.lines.length > 1 ? "s" : ""}, skipped ${r.skipped.length}. Check every line, then see the result.</p><table class="parse-tbl">${rows.join("")}</table>`

@@ -153,3 +153,5 @@ summary{cursor:pointer;color:var(--g700);font-weight:600;font-size:14px;margin-b
 }
 .top-gap{margin-top:22px}
 #btn-published{width:100%}
+.stale>*:not(.stale-msg){opacity:.35}
+.stale-msg{background:var(--red50);color:var(--red);font-weight:700;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:15px}

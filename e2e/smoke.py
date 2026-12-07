@@ -55,6 +55,7 @@ with sync_playwright() as p:
         pg.evaluate("window.scrollTo(0,0)"); pg.screenshot(path=f"{OUT}/{name}-5-case.png", full_page=True)
         pg.goto(BASE + "#footprint"); pg.click("#mode-num"); pg.fill("#in-sevo", "99999999"); pg.wait_for_timeout(200)
         check("far above" in pg.text_content("#in-sevo ~ .fmsg"), f"{name}: implausible amount warned")
+        check(pg.is_visible("#fp-out .stale-msg"), f"{name}: result marked stale while a field is wrong")
         pg.fill("#in-sevo", "720")
         pg.goto(BASE + "#method"); pg.wait_for_timeout(300)
         pg.evaluate("window.scrollTo(0,0)"); pg.screenshot(path=f"{OUT}/{name}-6-method.png", full_page=True)

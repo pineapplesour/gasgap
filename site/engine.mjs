@@ -303,7 +303,8 @@ export function parsePurchases(text) {
       const ml = m ? parseFloat(m[1]) : lm ? parseFloat(lm[1]) * 1000 : AGENTS[agent].bottleMl;
       const bottles = (qty * per * ml) / AGENTS[agent].bottleMl; // stored as standard bottles so sizes add up
       out[agent] += bottles;
-      out.lines.push({ line, agent, qty: qty * per, ml, bottles, sizeGuessed: !m && !lm, abbrev: !/fluran|suprane|ultane|sevorane|sojourn|forane|terrell|aerrane/.test(low) });
+      const sepCheck = delim === "," && /(^|,)\s*\d{1,3}\.\d{3}\s*(,|$)/.test(line);
+      out.lines.push({ line, agent, qty: qty * per, ml, bottles, sizeGuessed: !m && !lm, sepCheck, abbrev: !/fluran|suprane|ultane|sevorane|sojourn|forane|terrell|aerrane/.test(low) });
     }
   }
   for (const k of VOLATILES) out[k] = Math.round(out[k] * 100) / 100;
