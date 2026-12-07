@@ -29,7 +29,7 @@ Everything runs in the browser. No account, no server, no patient data: purchase
 | Nitrous oxide | 304,200 L (median NoMoreGas site) | 152.0 |
 | **Total** | | **483.4** |
 
-With 10 N₂O cases a week × 60 min × 2 L/min, 79% of the N₂O never reaches a patient (120.8 t). The default plan (90% of leaks fixed, 25% of clinical N₂O replaced, 90% of desflurane moved, 2 → 1 L/min) cuts **387.7 t CO₂e a year (80%)**, inside the 22-90% range reported by the 16 observational studies in a 2026 systematic review. Biggest single step: desflurane to sevoflurane (240 t), then the N₂O leaks (109 t).
+With 10 N₂O cases a week × 60 min × 2 L/min, 79% of the N₂O never reaches a patient (120.8 t). The default plan (90% of leaks fixed, 25% of clinical N₂O replaced, 90% of desflurane moved, 2 → 1 L/min) cuts **387.7 t CO₂e a year (80%)**, inside the 22-90% range reported by the 16 studies in a 2026 systematic review (which rated the evidence very uncertain). Biggest single step: desflurane to sevoflurane (240 t), then the N₂O leaks (109 t).
 
 ## How it counts
 
