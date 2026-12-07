@@ -2,7 +2,7 @@
 
 **Find and cut the climate cost of anaesthetic gases, from purchase records a hospital already has.**
 
-Live: https://gasgap.pages.dev · Built for Green Shift Hacks (Devpost, 2026) by Hyeongbin Park, Biomedical Engineering, Yonsei University.
+Live: https://gasgap.pages.dev · Demo video: https://youtu.be/lmcYUi0cfes · Built for Green Shift Hacks (Devpost, 2026) by Hyeongbin Park, Biomedical Engineering, Yonsei University.
 
 ## The problem
 
